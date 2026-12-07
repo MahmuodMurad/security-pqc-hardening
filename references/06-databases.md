@@ -265,6 +265,12 @@
 **Verify:** Data-seeding pipeline review; non-prod DB sample check.
 **Ref:** GDPR Art. 25, 32; PCI DSS 4.0 Req 6.5.5; ISO 27001:2022 A.8.33
 
+#### DB-RET-04 · MUST
+**Rule:** Before launch, and after every load or acceptance test in production, remove test and demo data, test users, seeded admin accounts, default or test credentials, and test configuration (for example test locations, coupons, or price tiers). Seed scripts refuse to run against production.
+**Why:** Test accounts often have weak passwords or elevated roles, and test data pollutes analytics and can leak.
+**Verify:** Query production for known test markers (test email domains, seed IDs, flagged accounts) → 0 rows; the seed script exits when the environment is production; the admin account list matches real staff.
+**Ref:** PCI DSS 4.0 Req 6.5.6; CIS Controls v8 4.7, 5.3; ISO 27001:2022 A.8.33
+
 ---
 
 ## DB-CFG — Database server configuration

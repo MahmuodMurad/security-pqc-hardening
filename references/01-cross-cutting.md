@@ -6,6 +6,16 @@
 
 ---
 
+## XC-ARCH — Architecture principles
+
+#### XC-ARCH-01 · MUST
+**Rule:** Apply defense in depth: every layer (DNS and edge, network ACLs, cloud firewall, host firewall, reverse proxy, application, database) enforces its own controls with default deny, and no layer assumes a previous layer already filtered the request. The application authenticates, authorizes, and validates every request itself, even behind a WAF, VPN, API gateway, or private network. Never weaken or skip a control because another layer "already covers it". Assume any newly exposed host, domain, or port is scanned within minutes.
+**Why:** Outer layers get bypassed (origin IP leaks, internal SSRF, misrouting, misconfiguration), so a single layer is a single point of failure.
+**Verify:** For each critical path, test with the outer layer bypassed: request the origin directly instead of through the CDN, call the API without the UI, call internal services from another internal host. The inner layer still rejects unauthenticated, unauthorized, or invalid requests. The threat model (XC-TM-01) lists the controls per layer.
+**Ref:** NIST SP 800-207 (Zero Trust); NIST SP 800-53 SC-7, SA-8; ASVS 5.0 V15; CWE-693
+
+---
+
 ## XC-TM — Threat modeling
 
 #### XC-TM-01 · MUST
@@ -54,6 +64,24 @@
 **Verify:** `CODEOWNERS` covers `**/auth/**`, `**/crypto/**`, `.github/workflows/**`, IaC folders, and DB migrations.
 **Ref:** NIST SSDF PW.7.1
 
+#### XC-SDLC-05 · MUST
+**Rule:** Keep every security-relevant configuration as code in version control: application config, reverse proxy, host firewall, IP-ban rules, SSH config, DNS records, cloud and network resources, container and Kubernetes manifests, CI pipelines, and mobile build and signing configuration (without the secrets). Changes go through review. No manual one-off changes in consoles or on servers. Where a provider only offers a console, document the exact settings in the repo and re-check them on a schedule.
+**Why:** Manual changes drift, can't be reviewed or rolled back, and are lost when hosts are rebuilt.
+**Verify:** Each layer in scope maps to a file in the repo (cite it as evidence in the coverage matrix); drift detection (`terraform plan` shows no changes, config management in check mode, or a scheduled comparison) is clean.
+**Ref:** NIST SSDF PO.3, PS.1; CIS Controls v8 4.1; NIST SP 800-53 CM-2, CM-3
+
+#### XC-SDLC-06 · MUST
+**Rule:** Every security change has a written deployment order and a tested rollback step. Changes that can lock you out (host firewall default deny, SSH config, cloud firewall or security-group rules, MFA or SSO enforcement, certificate pinning, HSTS preload, DNSSEC, WAF blocking mode) also follow a lockout-safe procedure: keep a second admin session open, add and test the allow rule before the deny rule, validate syntax first (`sshd -t`, `nginx -t`, `nft -c -f <file>`), schedule an automatic revert where possible (for example an `at` job that restores the previous rules unless cancelled), and apply to a non-production host first.
+**Why:** Hardening changes that lock out administrators or users cause outages and pressure to remove the control.
+**Verify:** The change record or PR lists the order, the rollback command, and the lockout safeguards; the rollback was exercised in staging.
+**Ref:** NIST SP 800-53 CM-3, CM-4; NIST SSDF PW.9
+
+#### XC-SDLC-07 · SHOULD
+**Rule:** Ship security fixes as small, single-concern commits or PRs (one finding or rule ID each), and require explicit approval for production deploys (a protected deployment environment with required reviewers, or the platform's manual-approval setting).
+**Why:** Single-concern changes are easy to review, bisect, and revert, and deploy approval stops unreviewed changes from reaching production.
+**Verify:** Commit history shows one finding or rule ID per commit; the production environment shows required reviewers or manual approval.
+**Ref:** NIST SSDF PS.1, PW.7; OWASP Top 10 CI/CD Security Risks CICD-SEC-1
+
 ---
 
 ## XC-SEC — Secrets management
@@ -89,7 +117,7 @@
 **Ref:** ASVS 5.0 V13.3; CIS Controls v8 3.3
 
 #### XC-SEC-06 · MUST
-**Rule:** When a secret leaks, revoke and rotate it first, then remove it from history (git-filter-repo or BFG), then investigate access logs.
+**Rule:** When a secret leaks (including any secret disclosed outside the secret manager: pasted into a chat or AI assistant session, a ticket, a screenshot, a log, or a shared document), revoke and rotate it first, then remove it from history (git-filter-repo or BFG), then investigate access logs.
 **Why:** Rewriting history doesn't invalidate a credential that is already leaked.
 **Verify:** The incident runbook has a "leaked secret" playbook in this order.
 **Ref:** NIST SP 800-61 Rev3; CWE-798
@@ -151,6 +179,18 @@
 **Why:** Patch latency is the window for exploitation.
 **Verify:** `.github/dependabot.yml` or `renovate.json` covers every ecosystem in the repo.
 **Ref:** NIST SSDF RV.2; CIS Controls v8 7.4
+
+#### XC-SUP-10 · SHOULD
+**Rule:** Remove unused dependencies, build plugins, and packages on a schedule (`knip` or `depcheck`, `deptry`, `go mod tidy`, `composer unused`, Gradle dependency analysis, a review of `dotnet list package`), and prefer the platform's standard library over small single-purpose packages.
+**Why:** Every unused package is attack surface and alert noise with no benefit.
+**Verify:** The unused-dependency tool reports no findings, or each remaining one is justified in the PR.
+**Ref:** NIST SSDF PW.4; OpenSSF Concise Guide for Evaluating Open Source Software; CWE-1104
+
+#### XC-SUP-11 · MUST
+**Rule:** When a known vulnerability can't be fixed yet (no patched version, or the fix needs a major upgrade), record a risk acceptance: advisory ID, affected package and dependency path, reachability analysis (is the vulnerable code reachable at runtime, or build-time only?), compensating controls, owner, and a revisit date or trigger (for example "next framework SDK upgrade"). Configure scanners to ignore only that advisory ID, with an expiry.
+**Why:** Silent ignores hide real risk, while documented, expiring exceptions keep it visible.
+**Verify:** `security/risk-acceptances.md` (or the scanner's ignore file) has one entry per ignored advisory, each with reason, owner, and expiry; there are no blanket severity ignores.
+**Ref:** NIST SSDF RV.2.2; NIST SP 800-40 Rev4; PCI DSS 4.0 Req 6.3.1
 
 ---
 
@@ -219,7 +259,7 @@
 ## XC-RATE — Rate limiting and resource limits
 
 #### XC-RATE-01 · MUST
-**Rule:** Rate-limit by IP and by account on authentication, OTP, password reset, signup, search, export, and any expensive or enumerable endpoint. Return 429 with `Retry-After`.
+**Rule:** Rate-limit by IP and by account on authentication, OTP, password reset, signup, search, export, and any expensive or enumerable endpoint. Return 429 with `Retry-After`. For authenticated traffic, key the limits by account and not only by IP, because many users can share one IP (carrier NAT, offices, proxies). Stricter limits apply to login, OTP, and password reset (API-OTP-02).
 **Why:** It stops brute force, credential stuffing, enumeration, and cost blow-ups.
 **Verify:** A load test (for example 50 requests in 10 s on login) receives 429 responses; the limiter config is in the repo.
 **Ref:** OWASP API Top 10 2023 API4, API6; ASVS 5.0 V6.3; CWE-307, CWE-770
@@ -286,6 +326,22 @@
 
 ---
 
+## XC-ACCT — Provider and administrative accounts
+
+#### XC-ACCT-01 · MUST
+**Rule:** Enforce MFA (phishing-resistant passkeys or security keys where offered) on every account that can change the system or its data: code hosting (with organization-wide enforcement), CI/CD, cloud and PaaS consoles, domain registrar and DNS provider, CDN/WAF, email provider and the mailbox used for account recovery, object storage, monitoring, payment provider dashboards, and app-store developer consoles. Keep an inventory of these accounts with owner and MFA status. Use organization or team accounts instead of one person's private account where the provider allows it.
+**Why:** Taking over one provider account (DNS, registrar, code host) bypasses every technical control.
+**Verify:** The account inventory lists every provider with MFA = on; organization-level MFA enforcement is enabled where available (for example the code host's "require two-factor authentication" setting).
+**Ref:** CIS Controls v8 6.3, 6.5; NIST SP 800-63B-4 (AAL2/AAL3); ASVS 5.0 V6
+
+#### XC-ACCT-02 · MUST
+**Rule:** Scope third-party provider API tokens (DNS, CDN, object storage, email, payment, monitoring, CI) to the minimum: one zone, one bucket, or one project, read-only where possible, and with an expiry. Never use account-wide or "global" API keys in automation. Record each token's owner, scope, and expiry in the secret inventory (XC-SEC-03).
+**Why:** A leaked global token gives full control of the provider account, for example rewriting DNS to take over the domain.
+**Verify:** The token inventory shows scoped tokens only; the provider console shows no global keys in use.
+**Ref:** CIS Controls v8 5.4, 6.8; NIST SP 800-53 AC-6
+
+---
+
 ## XC-CRY — Cryptography baseline
 
 #### XC-CRY-01 · MUST
@@ -339,6 +395,12 @@
 **Why:** Compliance gaps are legal risks, not only technical ones.
 **Verify:** The compliance mapping table is in the final report; any legal question is marked NEEDS-USER-DECISION (the agent is not a lawyer).
 **Ref:** GDPR; PCI DSS v4.0.1; HIPAA 45 CFR 164 Subpart C; AICPA TSC 2017; ISO/IEC 27001:2022; Egypt Law 151/2020
+
+#### XC-DATA-04 · MUST
+**Rule:** Implement data-subject rights end to end: access and export in a portable format, rectification, erasure (DB-RET-02), restriction and objection, and consent withdrawal. Verify the requester's identity before acting. Record consent (what, when, which version of the notice). Load non-essential cookies, analytics, and advertising SDKs only after consent where the law requires it. Track every request against its legal deadline (for example one month under GDPR).
+**Why:** These are legal obligations, and ad hoc handling sends data to the wrong person or misses deadlines.
+**Verify:** Run a test request for a synthetic user: the export covers every store in the data inventory (XC-DATA-01); the identity check is enforced; consent records exist; with consent declined, no analytics requests leave the browser or app (network capture).
+**Ref:** GDPR Art. 7, 12–22; ePrivacy Directive Art. 5(3); Egypt PDPL Law 151/2020; ASVS 5.0 V14; MASVS-PRIVACY-4
 
 ---
 

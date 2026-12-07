@@ -61,6 +61,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 
 | ID | Level | Scope | Status | Evidence / reason | Compliance | Notes |
 |---|---|---|---|---|---|---|
+| XC-ARCH-01 | MUST |  |  |  |  |  |
 | XC-TM-01 | MUST |  |  |  |  |  |
 | XC-TM-02 | SHOULD |  |  |  |  |  |
 | XC-TM-03 | SHOULD |  |  |  |  |  |
@@ -68,6 +69,9 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | XC-SDLC-02 | MUST |  |  |  |  |  |
 | XC-SDLC-03 | MUST |  |  |  |  |  |
 | XC-SDLC-04 | SHOULD |  |  |  |  |  |
+| XC-SDLC-05 | MUST |  |  |  |  |  |
+| XC-SDLC-06 | MUST |  |  |  |  |  |
+| XC-SDLC-07 | SHOULD |  |  |  |  |  |
 | XC-SEC-01 | MUST |  |  |  |  |  |
 | XC-SEC-02 | MUST |  |  |  |  |  |
 | XC-SEC-03 | MUST |  |  |  |  |  |
@@ -83,6 +87,8 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | XC-SUP-07 | MUST |  |  |  |  |  |
 | XC-SUP-08 | MUST |  |  |  |  |  |
 | XC-SUP-09 | SHOULD |  |  |  |  |  |
+| XC-SUP-10 | SHOULD |  |  |  |  |  |
+| XC-SUP-11 | MUST |  |  |  |  |  |
 | XC-LOG-01 | MUST |  |  |  |  |  |
 | XC-LOG-02 | MUST |  |  |  |  |  |
 | XC-LOG-03 | MUST |  |  |  |  |  |
@@ -101,6 +107,8 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | XC-VAL-04 | SHOULD |  |  |  |  |  |
 | XC-PRIV-01 | MUST |  |  |  |  |  |
 | XC-PRIV-02 | MUST |  |  |  |  |  |
+| XC-ACCT-01 | MUST |  |  |  |  |  |
+| XC-ACCT-02 | MUST |  |  |  |  |  |
 | XC-CRY-01 | MUST |  |  |  |  |  |
 | XC-CRY-02 | MUST |  |  |  |  |  |
 | XC-CRY-03 | MUST |  |  |  |  |  |
@@ -109,6 +117,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | XC-DATA-01 | MUST |  |  |  |  |  |
 | XC-DATA-02 | MUST |  |  |  |  |  |
 | XC-DATA-03 | MUST |  |  |  |  |  |
+| XC-DATA-04 | MUST |  |  |  |  |  |
 | XC-IR-01 | MUST |  |  |  |  |  |
 | XC-IR-02 | MUST |  |  |  |  |  |
 | XC-BAK-01 | MUST |  |  |  |  |  |
@@ -145,6 +154,8 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | MOB-LEAK-02 | MUST |  |  |  |  |  |
 | MOB-LEAK-03 | SHOULD |  |  |  |  |  |
 | MOB-LEAK-04 | MUST |  |  |  |  |  |
+| MOB-LEAK-05 | MUST |  |  |  |  |  |
+| MOB-PUSH-01 | MUST | push |  |  |  |  |
 | MOB-RES-01 | SHOULD |  |  |  |  |  |
 | MOB-RES-02 | SHOULD |  |  |  |  |  |
 | MOB-RES-03 | SHOULD |  |  |  |  |  |
@@ -166,6 +177,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | MOB-RN-03 | MUST | React Native |  |  |  |  |
 | MOB-RN-04 | MUST | React Native |  |  |  |  |
 | MOB-RN-05 | MUST | React Native |  |  |  |  |
+| MOB-RN-06 | MUST | React Native (Expo prebuild/CNG) |  |  |  |  |
 
 ### Web frontend
 
@@ -198,6 +210,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | FE-AUTH-01 | MUST |  |  |  |  |  |
 | FE-AUTH-02 | MUST |  |  |  |  |  |
 | FE-AUTH-03 | SHOULD |  |  |  |  |  |
+| FE-AUTH-04 | MUST |  |  |  |  |  |
 | FE-DOM-01 | MUST |  |  |  |  |  |
 | FE-DOM-02 | MUST |  |  |  |  |  |
 | FE-DOM-03 | SHOULD |  |  |  |  |  |
@@ -216,6 +229,10 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | FE-BUILD-01 | SHOULD |  |  |  |  |  |
 | FE-BUILD-02 | MUST |  |  |  |  |  |
 | FE-BUILD-03 | MUST |  |  |  |  |  |
+| FE-BUILD-04 | SHOULD | SPA |  |  |  |  |
+| FE-BUILD-05 | MUST | SPA |  |  |  |  |
+| FE-BUILD-06 | MUST |  |  |  |  |  |
+| FE-BUILD-07 | MUST |  |  |  |  |  |
 
 ### Backend / API
 
@@ -231,6 +248,10 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | API-AUTHN-08 | MUST |  |  |  |  |  |
 | API-AUTHN-09 | MUST |  |  |  |  |  |
 | API-AUTHN-10 | MUST |  |  |  |  |  |
+| API-AUTHN-11 | MUST | MFA |  |  |  |  |
+| API-AUTHN-12 | MUST |  |  |  |  |  |
+| API-OTP-01 | MUST | OTP |  |  |  |  |
+| API-OTP-02 | MUST | OTP |  |  |  |  |
 | API-SESS-01 | MUST |  |  |  |  |  |
 | API-SESS-02 | MUST |  |  |  |  |  |
 | API-SESS-03 | MUST |  |  |  |  |  |
@@ -243,6 +264,8 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | API-AUTHZ-05 | MUST |  |  |  |  |  |
 | API-AUTHZ-06 | MUST | multi-tenant |  |  |  |  |
 | API-AUTHZ-07 | MUST |  |  |  |  |  |
+| API-ADMIN-01 | MUST | admin/staff |  |  |  |  |
+| API-ADMIN-02 | SHOULD | admin/staff |  |  |  |  |
 | API-JWT-01 | MUST |  |  |  |  |  |
 | API-JWT-02 | MUST |  |  |  |  |  |
 | API-JWT-03 | MUST |  |  |  |  |  |
@@ -266,10 +289,13 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | API-FILE-03 | SHOULD |  |  |  |  |  |
 | API-FILE-04 | MUST |  |  |  |  |  |
 | API-FILE-05 | MUST |  |  |  |  |  |
+| API-FILE-06 | MUST | uploads |  |  |  |  |
+| API-FILE-07 | MUST | private files |  |  |  |  |
 | API-MASS-01 | MUST |  |  |  |  |  |
 | API-LOGIC-01 | MUST |  |  |  |  |  |
 | API-LOGIC-02 | MUST |  |  |  |  |  |
 | API-LOGIC-03 | MUST |  |  |  |  |  |
+| API-LOGIC-04 | MUST |  |  |  |  |  |
 | API-GQL-01 | MUST | GraphQL |  |  |  |  |
 | API-GQL-02 | SHOULD | GraphQL |  |  |  |  |
 | API-GQL-03 | MUST | GraphQL |  |  |  |  |
@@ -278,6 +304,9 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | API-HOOK-01 | MUST |  |  |  |  |  |
 | API-HOOK-02 | MUST |  |  |  |  |  |
 | API-IDEM-01 | MUST | payments |  |  |  |  |
+| API-PAY-01 | MUST | payments |  |  |  |  |
+| API-PAY-02 | MUST | payments |  |  |  |  |
+| API-PUSH-01 | MUST | push |  |  |  |  |
 | API-INV-01 | MUST |  |  |  |  |  |
 | API-INV-02 | MUST |  |  |  |  |  |
 | API-INV-03 | MUST |  |  |  |  |  |
@@ -286,6 +315,13 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | API-CFG-03 | MUST |  |  |  |  |  |
 | API-CFG-04 | MUST | Node.js |  |  |  |  |
 | API-CFG-05 | MUST | PHP |  |  |  |  |
+| API-CFG-06 | MUST |  |  |  |  |  |
+| API-LLM-01 | MUST | AI/LLM |  |  |  |  |
+| API-LLM-02 | MUST | AI/LLM |  |  |  |  |
+| API-LLM-03 | MUST | AI/LLM |  |  |  |  |
+| API-LLM-04 | MUST | AI/LLM |  |  |  |  |
+| API-LLM-05 | MUST | AI/LLM |  |  |  |  |
+| API-LLM-06 | SHOULD | AI/LLM |  |  |  |  |
 | API-CRY-01 | MUST |  |  |  |  |  |
 | API-CRY-02 | MUST |  |  |  |  |  |
 | API-CRY-03 | MUST |  |  |  |  |  |
@@ -306,9 +342,17 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | SRV-SSH-04 | MUST |  |  |  |  |  |
 | SRV-SSH-05 | MUST |  |  |  |  |  |
 | SRV-SSH-06 | SHOULD |  |  |  |  |  |
+| SRV-DNS-01 | MUST | custom domain |  |  |  |  |
+| SRV-DNS-02 | SHOULD | custom domain |  |  |  |  |
+| SRV-DNS-03 | MUST | custom domain |  |  |  |  |
+| SRV-DNS-04 | MUST | custom domain |  |  |  |  |
+| SRV-DNS-05 | MUST | CDN/WAF in front |  |  |  |  |
 | SRV-FW-01 | MUST |  |  |  |  |  |
 | SRV-FW-02 | SHOULD |  |  |  |  |  |
 | SRV-FW-03 | MUST |  |  |  |  |  |
+| SRV-FW-04 | MUST | cloud VPC |  |  |  |  |
+| SRV-FW-05 | MUST | cloud VPC |  |  |  |  |
+| SRV-FW-06 | MUST | hosts you operate |  |  |  |  |
 | SRV-TLS-01 | MUST |  |  |  |  |  |
 | SRV-TLS-02 | MUST |  |  |  |  |  |
 | SRV-TLS-03 | MUST |  |  |  |  |  |
@@ -325,6 +369,11 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | SRV-PROXY-04 | MUST |  |  |  |  |  |
 | SRV-PROXY-05 | SHOULD |  |  |  |  |  |
 | SRV-PROXY-06 | MUST |  |  |  |  |  |
+| SRV-PROXY-07 | MUST |  |  |  |  |  |
+| SRV-PROXY-08 | MUST |  |  |  |  |  |
+| SRV-PROXY-09 | SHOULD |  |  |  |  |  |
+| SRV-BAN-01 | SHOULD | hosts you operate |  |  |  |  |
+| SRV-BAN-02 | MUST |  |  |  |  |  |
 | SRV-CTR-01 | MUST |  |  |  |  |  |
 | SRV-CTR-02 | MUST |  |  |  |  |  |
 | SRV-CTR-03 | MUST |  |  |  |  |  |
@@ -333,6 +382,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | SRV-CTR-06 | MUST |  |  |  |  |  |
 | SRV-CTR-07 | SHOULD |  |  |  |  |  |
 | SRV-CTR-08 | MUST |  |  |  |  |  |
+| SRV-CTR-09 | MUST |  |  |  |  |  |
 | SRV-K8S-01 | MUST | Kubernetes |  |  |  |  |
 | SRV-K8S-02 | MUST | Kubernetes |  |  |  |  |
 | SRV-K8S-03 | MUST | Kubernetes |  |  |  |  |
@@ -349,9 +399,11 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | SRV-CLOUD-06 | SHOULD |  |  |  |  |  |
 | SRV-CLOUD-07 | MUST |  |  |  |  |  |
 | SRV-CLOUD-08 | MUST | serverless |  |  |  |  |
+| SRV-CLOUD-09 | MUST | object storage |  |  |  |  |
 | SRV-WAF-01 | SHOULD |  |  |  |  |  |
 | SRV-WAF-02 | SHOULD |  |  |  |  |  |
 | SRV-WAF-03 | MAY |  |  |  |  |  |
+| SRV-CDN-01 | MUST | CDN/caching proxy |  |  |  |  |
 | SRV-PATCH-01 | MUST |  |  |  |  |  |
 | SRV-PATCH-02 | MUST |  |  |  |  |  |
 | SRV-PATCH-03 | MUST |  |  |  |  |  |
@@ -395,6 +447,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | DB-RET-01 | MUST |  |  |  |  |  |
 | DB-RET-02 | MUST |  |  |  |  |  |
 | DB-RET-03 | MUST |  |  |  |  |  |
+| DB-RET-04 | MUST |  |  |  |  |  |
 | DB-CFG-01 | MUST |  |  |  |  |  |
 
 ### Post-quantum crypto
@@ -463,6 +516,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | VER-CTR-01 | MUST | containers |  |  |  |  |
 | VER-IAC-01 | MUST | IaC |  |  |  |  |
 | VER-TLS-01 | MUST | servers |  |  |  |  |
+| VER-EXT-01 | MUST |  |  |  |  |  |
 | VER-SBOM-01 | MUST |  |  |  |  |  |
 | VER-SIGN-01 | SHOULD |  |  |  |  |  |
 | VER-GATE-01 | MUST |  |  |  |  |  |

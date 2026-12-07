@@ -1,10 +1,10 @@
 # security-pqc-hardening
 
-**An Agent Skill that makes coding agents audit and harden your mobile, web, backend, server, and database code, then add hybrid post-quantum cryptography, tracking all 373 rules in a coverage matrix.**
+**An Agent Skill that makes coding agents audit and harden your mobile, web, backend, server, and database code, then add hybrid post-quantum cryptography, tracking all 427 rules in a coverage matrix.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Works with Claude Code](https://img.shields.io/badge/works%20with-Claude%20Code-D97757)](https://code.claude.com/docs/en/skills)
-[![Works with Codex](https://img.shields.io/badge/works%20with-OpenAI%20Codex-412991)](https://developers.openai.com/codex/skills)
+[![Works with Codex](https://img.shields.io/badge/works%20with-OpenAI%20Codex-412991)](https://learn.chatgpt.com/docs/build-skills)
 [![PQC last verified](https://img.shields.io/badge/PQC%20support%20last%20verified-2026--12--07-2ea44f)](references/07-pqc.md)
 
 ---
@@ -12,7 +12,7 @@
 ## What it does
 
 - **Asks about your stack first.** A structured intake covers project type, frameworks per layer, auth model, data sensitivity, compliance (GDPR, PCI DSS 4.0, HIPAA, SOC 2, ISO 27001, Egypt PDPL 151/2020), data lifetime, and PQC ambition. It never assumes.
-- **Audits every relevant layer** against 373 concrete, checkable rules with unique IDs, each mapped to OWASP ASVS 5.0, MASVS v2.1, API Top 10 2023, CWE, CIS, or NIST.
+- **Audits every relevant layer** against 427 concrete, checkable rules with unique IDs, each mapped to OWASP ASVS 5.0, MASVS v2.1, API Top 10 2023, CWE, CIS, or NIST.
 - **Fixes step by step.** Explain → implement → run → test → review → wait for your OK. It never weakens a control, disables TLS verification, commits secrets, or invents its own crypto.
 - **Adds hybrid post-quantum cryptography where it makes sense:** `X25519MLKEM768` TLS, `mlkem768x25519-sha256` SSH, X-Wing/HPKE envelopes for long-lived data, and a signature roadmap, all built on crypto-agility.
 - **Builds a cryptographic inventory (CBOM)** and a PQC roadmap prioritized by "harvest now, decrypt later" exposure.
@@ -139,7 +139,7 @@ Verified from official sources on **2026-12-07**. PQC support changes quickly: *
 | Browsers | Hybrid `X25519MLKEM768` by default: Chrome/Edge 131+, Firefox 132+ (desktop), Safari 26+ | see left | [Cloudflare PQC support](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/) | 2026-12-07 |
 | WebCrypto (browsers) | ML-KEM / ML-DSA: WICG draft, experimental | — | [WICG](https://wicg.github.io/webcrypto-modern-algos/) | 2026-12-07 |
 | iOS / macOS | URLSession & Network framework hybrid PQ TLS **on by default**; CryptoKit ML-KEM 768/1024, ML-DSA 65/87, HPKE X-Wing | iOS/macOS 26 | [Apple Platform Security](https://support.apple.com/guide/security/secc7c82e533/web) | 2026-12-07 |
-| Android | Keystore ML-DSA-65/87; Play ML-DSA app signing (rolling out). Platform PQ TLS default: **unverified** | Android 17 | [Google Security Blog](https://blog.google/security/security-for-the-quantum-era-implementing-post-quantum-cryptography-in-android/) | 2026-12-07 |
+| Android | Keystore ML-DSA-65/87; Play ML-DSA app signing (rolling out). Platform TLS (Conscrypt/OkHttp): no hybrid PQ documented; Chrome/WebView: yes | Android 17 | [Google Security Blog](https://blog.google/security/security-for-the-quantum-era-implementing-post-quantum-cryptography-in-android/) | 2026-12-07 |
 | Go | `crypto/tls` hybrid default + `crypto/mlkem` (1.24); `crypto/hpke` with `MLKEM768X25519` (1.26); `crypto/mldsa` (1.27) | 1.24 | [Go 1.24](https://go.dev/doc/go1.24), [crypto/hpke](https://pkg.go.dev/crypto/hpke) | 2026-12-07 |
 | Java | ML-KEM (JEP 496), ML-DSA (JEP 497) in 24; hybrid TLS default (JEP 527) in 27 | JDK 24 / 27 | [JEP 527](https://openjdk.org/jeps/527) | 2026-12-07 |
 | .NET | `MLKem`; `MLDsa`, `SlhDsa`, `CompositeMLDsa` **experimental**; needs OpenSSL 3.5 (Linux) or PQC-capable Windows CNG | .NET 10 | [What's new in .NET 10](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/libraries) | 2026-12-07 |
@@ -153,7 +153,8 @@ Verified from official sources on **2026-12-07**. PQC support changes quickly: *
 | Cloudflare | Hybrid PQ to visitors by default; automatic PQ to capable origins | — | [Cloudflare origins](https://blog.cloudflare.com/automatic-key-exchange-for-origins/) | 2026-12-07 |
 | AWS | CloudFront PQ by default; ALB/NLB **opt-in** PQ policies; KMS ML-DSA keys; KMS/ACM/Secrets Manager endpoints hybrid TLS | — | [ALB/NLB PQ](https://aws.amazon.com/about-aws/whats-new/2025/11/network-load-balancers-post-quantum-key-exchange-tls), [KMS ML-DSA](https://docs.aws.amazon.com/kms/latest/developerguide/mldsa.html) | 2026-12-07 |
 | Google Cloud | App/proxy LBs hybrid PQ (default from Oct 2026, deferral possible); Cloud KMS PQ keys | — | [GCP PQ TLS](https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls) | 2026-12-07 |
-| Azure | **Unverified**: check current docs | — | — | 2026-12-07 |
+| Azure | Front Door: hybrid TLS key-exchange policy (client → edge, GA Nov 2026); App Service/Functions: `X25519MLKEM768` phased rollout. Application Gateway: **unverified** | — | [Front Door](https://learn.microsoft.com/azure/frontdoor/tls-key-exchange-policy) · [App Service](https://azure.github.io/AppService/2026/11/09/post-quantum-tls-app-service-azure-functions.html) | 2026-12-07 |
+| Windows (Schannel) | Hybrid ML-KEM TLS 1.3 groups, **off by default** (enable in TLS supported groups) | Windows 11 24H2 / Server 2025 + July 2026 updates | [Microsoft Learn](https://learn.microsoft.com/windows/win32/secauthn/tls-supported-groups-in-windows-11-24h2-and-later) | 2026-12-07 |
 | Open Quantum Safe | Prototyping and testing only (not production) | — | [OQS](https://openquantumsafe.org/about/) | 2026-12-07 |
 
 ## Standards covered
@@ -182,6 +183,6 @@ Main official sources used (the full list is in [`references/07-pqc.md` §8](ref
 - OWASP: [ASVS](https://owasp.org/www-project-application-security-verification-standard/) · [MAS (MASVS/MASTG)](https://mas.owasp.org/) · [API Security Top 10 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) · [Top 10](https://owasp.org/Top10/) · [Cheat Sheet Series](https://cheatsheetseries.owasp.org/)
 - MITRE: [CWE Top 25](https://cwe.mitre.org/top25/)
 - CIS: [Benchmarks](https://www.cisecurity.org/cis-benchmarks) · [Controls v8](https://www.cisecurity.org/controls)
-- IETF: [draft-ietf-tls-ecdhe-mlkem](https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/) · [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/) · [RFC 8446 (TLS 1.3)](https://www.rfc-editor.org/rfc/rfc8446) · [RFC 8725 (JWT BCP)](https://www.rfc-editor.org/rfc/rfc8725) · [RFC 9700 (OAuth 2.0 Security BCP)](https://www.rfc-editor.org/rfc/rfc9700) · [RFC 9116 (security.txt)](https://www.rfc-editor.org/rfc/rfc9116)
+- IETF: [RFC 10024 (hybrid ECDHE-MLKEM for TLS 1.3)](https://www.rfc-editor.org/rfc/rfc10024.html) · [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/) · [RFC 8446 (TLS 1.3)](https://www.rfc-editor.org/rfc/rfc8446) · [RFC 8725 (JWT BCP)](https://www.rfc-editor.org/rfc/rfc8725) · [RFC 9700 (OAuth 2.0 Security BCP)](https://www.rfc-editor.org/rfc/rfc9700) · [RFC 9116 (security.txt)](https://www.rfc-editor.org/rfc/rfc9116)
 - Vendors: [OpenSSL 3.5](https://openssl-library.org/news/openssl-3.5-notes) · [OpenSSH PQ](https://www.openssh.com/pq.html) · [Go](https://go.dev/doc/go1.24) · [OpenJDK JEP 527](https://openjdk.org/jeps/527) · [.NET 10](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/libraries) · [Node.js WebCrypto](https://nodejs.org/api/webcrypto.html) · [pyca/cryptography](https://cryptography.io/en/latest/changelog/) · [Apple](https://support.apple.com/guide/security/secc7c82e533/web) · [Android](https://blog.google/security/security-for-the-quantum-era-implementing-post-quantum-cryptography-in-android/) · [Cloudflare](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/) · [AWS](https://aws.amazon.com/security/post-quantum-cryptography/) · [Google Cloud](https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls)
 - Agent skills: [Claude Code skills](https://code.claude.com/docs/en/skills) · [Codex skills](https://developers.openai.com/codex/skills) · [Using skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude)

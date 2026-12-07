@@ -35,7 +35,7 @@
 | **SP 800-227** — KEM recommendations | Final (verify) | Guidance on using KEMs, including hybrid combiners. | https://csrc.nist.gov/pubs/sp/800/227/final |
 | **NIST IR 8547** — transition timeline | **Final** (Oct 2026, per the published PDF and secondary reports) | Quantum-vulnerable public-key algorithms (RSA, ECDSA, EdDSA, ECDH, DH) are **deprecated after 2030 and disallowed after 2035**. Hybrid deployments are allowed during the transition. AES, SHA-2, and SHA-3 stay. | https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf |
 | **NSA CNSA 2.0** | In force (advisory 2022, FAQ updated since) | Algorithms: **ML-KEM-1024, ML-DSA-87, LMS/XMSS, AES-256, SHA-384/512**. Timeline: software and firmware signing — prefer by 2025, **exclusive by 2030**; web browsers, servers, and cloud services — support and prefer by 2025, **exclusive by 2033**; traditional networking equipment — 2026 / 2030; operating systems — 2027 / 2033; niche equipment — 2030 / 2033; custom and legacy apps — replace or update by 2033. Overall NSS transition by 2035. | https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF |
-| **TLS hybrid groups** (`X25519MLKEM768` = 0x11EC, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`) | IETF `draft-ietf-tls-ecdhe-mlkem`. The datatracker reports publication as an RFC (RFC 10024); **confirm on rfc-editor.org**. | This is the de-facto internet standard already deployed by browsers, CDNs, OpenSSL, Go, and the JDK. | https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/ |
+| **TLS hybrid groups** (`X25519MLKEM768` = 0x11EC, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`) | **RFC 10024** (Proposed Standard, Aug 2026; published from `draft-ietf-tls-ecdhe-mlkem`) | Already deployed by browsers, CDNs, OpenSSL, Go, and the JDK. | https://www.rfc-editor.org/rfc/rfc10024.html |
 | **HPKE with PQ / X-Wing** | IETF **DRAFT** (`draft-ietf-hpke-pq`) | Hybrid KEMs for HPKE (RFC 9180), e.g. `MLKEM768-X25519` (X-Wing). Already shipped in Go 1.26 `crypto/hpke` and Apple CryptoKit (iOS 26). | https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/ |
 | **Composite ML-DSA** (X.509 hybrid signatures) | IETF **DRAFT** (`draft-ietf-lamps-pq-composite-sigs`) | Experimental in .NET 10 and pyca main. Don't use for production PKI until it is an RFC **and** your verifiers support it. | https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-sigs/ |
 | **CycloneDX CBOM** | Spec 1.6+ | Format for the cryptographic bill of materials. | https://cyclonedx.org/capabilities/cbom/ |
@@ -124,7 +124,7 @@
 **Rule:** Use **hybrid** classical + PQ constructions by default: `X25519MLKEM768` (TLS), `mlkem768x25519-sha256` (SSH), `MLKEM768-X25519` (X-Wing) for HPKE or app encryption, and composite or dual signatures where the verifiers support them.
 **Why:** It protects against both a CRQC and undiscovered flaws in the young PQ algorithms and implementations.
 **Verify:** The negotiated or configured algorithm names in configs and test output.
-**Ref:** draft-ietf-tls-ecdhe-mlkem; draft-ietf-tls-hybrid-design; NIST SP 800-227; ANSSI and BSI PQC position papers
+**Ref:** RFC 10024; draft-ietf-tls-hybrid-design; NIST SP 800-227; ANSSI and BSI PQC position papers
 
 #### PQC-HYB-02 · MUST
 **Rule:** Never write your own hybrid combiner or KEM-DEM glue (for example "XOR the two shared secrets" or "SHA-256(ss1 || ss2)" made up ad hoc). Use the library's standardized hybrid (TLS groups, HPKE PQ KEMs, X-Wing, CryptoKit `HPKE` X-Wing ciphersuite, Go `crypto/hpke` `MLKEM768X25519`, Node hybrid KEM algorithms where available).
@@ -152,7 +152,7 @@
 **Rule:** Enable **hybrid PQ key exchange (`X25519MLKEM768`) at every public TLS terminator** (CDN, LB, reverse proxy, or app server), with classical groups kept as a fallback (`X25519`, `P-256`). For a CNSA scope, add `SecP384r1MLKEM1024`. Configs are in §6 and §PQC-SRV.
 **Why:** It protects all recorded traffic from HNDL at near-zero cost; major browsers already offer it by default.
 **Verify:** `openssl s_client -connect <host>:443 -groups X25519MLKEM768 -brief </dev/null` shows `Negotiated TLS1.3 group: X25519MLKEM768`. Chrome DevTools → Security shows key exchange `X25519MLKEM768`.
-**Ref:** draft-ietf-tls-ecdhe-mlkem; NIST IR 8547; SRV-TLS-07
+**Ref:** RFC 10024; NIST IR 8547; SRV-TLS-07
 
 #### PQC-TLS-02 · MUST
 **Rule:** Internal service-to-service TLS (mesh mTLS, internal APIs, brokers) negotiates hybrid groups where both ends support them. Check the mesh's PQ support (for example Istio or Envoy built on BoringSSL or AWS-LC, Linkerd's rustls, Consul's PQ TLS docs) and enable it.
@@ -170,7 +170,7 @@
 **Rule:** Test for **middlebox and ClientHello-size issues** before enforcing: hybrid key shares push ClientHello past about 1.2 KB, so it is split across TCP packets. Broken firewalls, IDS, or old LBs may drop it. Keep classical fallback, and test from corporate networks.
 **Why:** Avoids outages for some users.
 **Verify:** Staged rollout metrics (error rates by network and ASN); `tldr.fail` documents known-broken middleboxes.
-**Ref:** https://tldr.fail/; draft-ietf-tls-ecdhe-mlkem §Security Considerations
+**Ref:** https://tldr.fail/; RFC 10024 §Security Considerations
 
 #### PQC-TLS-05 · MUST
 **Rule:** Verify the negotiated group (not only the config) for every endpoint after each change (§7), and record the evidence in the coverage matrix.
@@ -200,7 +200,7 @@ OpenSSH 10.1+ clients warn when a non-PQ KEX is negotiated. Treat that warning a
 **Ref:** OpenSSL 3.5 release notes; NGINX PQC blog; HAProxy PQC blog; Caddy `tls` docs
 
 #### PQC-SRV-02 · MUST
-**Rule:** Managed edges: turn on (or confirm) PQ on CDN and LB products: Cloudflare (default for visitors; automatic PQ to origins that support it), AWS CloudFront (default on all policies), AWS ALB and NLB (**opt-in** PQ security policy, e.g. `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09`, or the `-FIPS-PQ-` variant), Google Cloud application and proxy LBs (enabled by default from Oct 2026; a `DEFERRED` setting exists until Oct 2027, so don't use it unless you have a documented reason). For Azure Front Door and Application Gateway, **UNVERIFIED** on 2026-12-07: check the current docs.
+**Rule:** Managed edges: turn on (or confirm) PQ on CDN and LB products: Cloudflare (default for visitors; automatic PQ to origins that support it), AWS CloudFront (default on all policies), AWS ALB and NLB (**opt-in** PQ security policy, e.g. `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09`, or the `-FIPS-PQ-` variant), Google Cloud application and proxy LBs (enabled by default from Oct 2026; a `DEFERRED` setting exists until Oct 2027, so don't use it unless you have a documented reason). Azure Front Door (Standard/Premium): a TLS key-exchange policy with hybrid groups (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`) is GA (Nov 2026) for the client-to-edge leg only; pick a policy that includes them. Azure App Service and Functions: phased rollout of `X25519MLKEM768` (Nov 2026). Azure Application Gateway: **UNVERIFIED** on 2026-12-07, so check the current docs.
 **Why:** Most traffic terminates at managed edges.
 **Verify:** §7 `openssl s_client` against the public hostname; the LB policy name in IaC.
 **Ref:** §8 sources (Cloudflare, AWS, GCP)
@@ -288,7 +288,7 @@ OpenSSH 10.1+ clients warn when a non-PQ KEX is negotiated. Treat that warning a
 **Ref:** Apple Platform Security, "Quantum-secure cryptography in Apple operating systems" (https://support.apple.com/guide/security/secc7c82e533/web); Apple "Prepare your network for quantum-secure encryption in TLS" (https://support.apple.com/en-us/122756)
 
 #### PQC-MOB-02 · MUST · Android
-**Rule:** Android platform TLS (Conscrypt via `HttpsURLConnection` / OkHttp): hybrid PQ key-exchange support by default is **UNVERIFIED** on 2026-12-07. Check the current Android and Conscrypt release notes. Options: (1) Cronet (Chromium network stack) — evaluate, and verify its PQ group support for your version; (2) Bouncy Castle (BCJSSE ≥ 1.81 supports ML-KEM hybrid TLS groups) — only with a security review of the bundled provider; (3) otherwise mark it **BLOCKED**. **Android 17** adds **ML-DSA** in Android Keystore (ML-DSA-65 and ML-DSA-87 through `KeyPairGenerator`), and Google Play plans ML-DSA app-signing keys. Use them for on-device signing once `minSdk` allows. For app-level ML-KEM before platform support: Bouncy Castle (≥ 1.79 has the FIPS 203/204/205 algorithms).
+**Rule:** Android platform TLS (Conscrypt via `HttpsURLConnection` / OkHttp): no hybrid PQ key exchange is documented as of 2026-12-07. Android 17's announced PQC work covers ML-DSA in Keystore, Verified Boot, and app signing, not platform TLS; Chrome and WebView already negotiate hybrid groups. Re-check the Android and Conscrypt release notes. Options: (1) Cronet (Chromium network stack) — evaluate, and verify its PQ group support for your version; (2) Bouncy Castle (BCJSSE ≥ 1.81 supports ML-KEM hybrid TLS groups) — only with a security review of the bundled provider; (3) otherwise mark it **BLOCKED**. **Android 17** adds **ML-DSA** in Android Keystore (ML-DSA-65 and ML-DSA-87 through `KeyPairGenerator`), and Google Play plans ML-DSA app-signing keys. Use them for on-device signing once `minSdk` allows. For app-level ML-KEM before platform support: Bouncy Castle (≥ 1.79 has the FIPS 203/204/205 algorithms).
 **Why:** Android PQ TLS depends on the OS and network stack in use.
 **Verify:** Edge logs show the negotiated group for Android clients; the BC or Cronet version recorded in the CBOM.
 **Ref:** Google Security Blog, "Security for the quantum era: implementing PQC in Android" (Mar 25 2026); Bouncy Castle 1.81 release notes
@@ -328,7 +328,7 @@ OpenSSH 10.1+ clients warn when a non-PQ KEX is negotiated. Treat that warning a
 **Ref:** https://cryptography.io/en/latest/changelog/
 
 #### PQC-BE-03 · MUST · Go
-**Rule:** **Go ≥ 1.24**: `crypto/tls` enables `X25519MLKEM768` by default when `Config.CurvePreferences` is nil (opt-out `GODEBUG=tlsmlkem=0`, which you must not set). `crypto/mlkem` provides ML-KEM-768 and ML-KEM-1024. **Go ≥ 1.26**: `crypto/hpke` with `MLKEM768X25519` (X-Wing) and other PQ hybrid KEMs for app-level envelopes. ML-DSA (`crypto/mldsa`) and ML-DSA TLS signature schemes are in **Go 1.27** (verify that it has shipped in your toolchain). If you set `CurvePreferences`, include `tls.X25519MLKEM768`.
+**Rule:** **Go ≥ 1.24**: `crypto/tls` enables `X25519MLKEM768` by default when `Config.CurvePreferences` is nil (opt-out `GODEBUG=tlsmlkem=0`, which you must not set). `crypto/mlkem` provides ML-KEM-768 and ML-KEM-1024. **Go ≥ 1.26**: `crypto/hpke` with `MLKEM768X25519` (X-Wing) and other PQ hybrid KEMs for app-level envelopes. **Go ≥ 1.27**: `crypto/mldsa` (ML-DSA-44/65/87) and ML-DSA signature schemes in `crypto/tls` (https://pkg.go.dev/crypto/mldsa, checked 2026-12-07). If you set `CurvePreferences`, include `tls.X25519MLKEM768`.
 **Why:** Go gives first-party PQ with no external dependencies.
 **Verify:** `go version`; grep for `CurvePreferences` and `tlsmlkem`; §7 TLS check.
 **Ref:** https://go.dev/doc/go1.24 ; https://go.dev/doc/go1.26 ; https://pkg.go.dev/crypto/hpke ; https://pkg.go.dev/crypto/mlkem
@@ -340,7 +340,7 @@ OpenSSH 10.1+ clients warn when a non-PQ KEX is negotiated. Treat that warning a
 **Ref:** https://openjdk.org/jeps/496 ; https://openjdk.org/jeps/497 ; https://openjdk.org/jeps/527 ; Bouncy Castle 1.81 release notes
 
 #### PQC-BE-05 · MUST · .NET
-**Rule:** **.NET 10**: `System.Security.Cryptography.MLKem` (FIPS 203), plus `MLDsa`, `SlhDsa`, and `CompositeMLDsa`, which Microsoft marks **[Experimental]** (diagnostic SYSLIB5006). Check `MLKem.IsSupported`. The algorithms need **OpenSSL ≥ 3.5 on Linux** or Windows CNG with PQC support. TLS (`SslStream`, Kestrel) uses the OS stack: on Linux with OpenSSL ≥ 3.5, the defaults include hybrid groups; on Windows (SChannel), PQ TLS status is **UNVERIFIED**, so check the current Windows docs, or terminate TLS at a PQ-capable proxy.
+**Rule:** **.NET 10**: `System.Security.Cryptography.MLKem` (FIPS 203), plus `MLDsa`, `SlhDsa`, and `CompositeMLDsa`, which Microsoft marks **[Experimental]** (diagnostic SYSLIB5006). Check `MLKem.IsSupported`. The algorithms need **OpenSSL ≥ 3.5 on Linux** or Windows CNG with PQC support. TLS (`SslStream`, Kestrel) uses the OS stack: on Linux with OpenSSL ≥ 3.5, the defaults include hybrid groups; on Windows, Schannel gained hybrid ML-KEM TLS 1.3 groups (including `X25519MLKEM768`) with the July 2026 security updates on supported Windows 11 and Windows Server 2025 builds, but they are **disabled by default** and must be enabled in the TLS supported-groups configuration (Microsoft, "TLS supported groups in Windows 11 24H2 and later", checked 2026-12-07). Whether `SslStream` then negotiates them is **UNVERIFIED**: confirm with a packet capture, or terminate TLS at a PQ-capable proxy.
 **Why:** .NET PQ support depends on the OS crypto provider.
 **Verify:** `MLKem.IsSupported` logged at startup; §7 TLS check.
 **Ref:** https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/libraries ; https://devblogs.microsoft.com/dotnet/post-quantum-cryptography-in-dotnet/
@@ -550,7 +550,7 @@ aws elbv2 describe-ssl-policies --query "SslPolicies[?contains(Name,'PQ')].Name"
 | TLS server offers hybrid | `openssl s_client -connect host:443 -servername host -groups X25519MLKEM768 -brief </dev/null` (client OpenSSL ≥ 3.5) | `Negotiated TLS1.3 group: X25519MLKEM768` (fails the handshake if the server lacks it, which is good for a negative test) |
 | TLS fallback still works | `openssl s_client -connect host:443 -groups X25519 -brief </dev/null` | Handshake OK with `X25519` |
 | curl | `curl -sv --curves X25519MLKEM768 https://host/ -o /dev/null` (curl built with OpenSSL ≥ 3.5) | Handshake succeeds (verbose output names the group in recent curl versions) |
-| testssl.sh | `testssl.sh --groups host:443` (recent testssl.sh 3.2+ lists the hybrid groups; **verify your version**) | `X25519MLKEM768` listed |
+| testssl.sh | `testssl.sh -f host:443` (testssl.sh ≥ 3.2 knows the hybrid group code points and lists offered groups in the forward-secrecy section) | `X25519MLKEM768` listed |
 | Browser | Chrome or Edge DevTools → **Privacy and security / Security** panel → Connection | Key exchange `X25519MLKEM768` |
 | Wireshark | Filter `tls.handshake.type == 1`; inspect `supported_groups` and `key_share` | Group `0x11ec` (X25519MLKEM768) in ClientHello and ServerHello `key_share` |
 | SSH | `ssh -v host 2>&1 | grep "kex: algorithm"` / `ssh-audit host` | `mlkem768x25519-sha256` |
@@ -568,11 +568,11 @@ aws elbv2 describe-ssl-policies --query "SslPolicies[?contains(Name,'PQ')].Name"
 - NIST IR 8547 (final, 2026): https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf
 - NIST SP 800-208: https://csrc.nist.gov/pubs/sp/800/208/final · NIST SP 800-227: https://csrc.nist.gov/pubs/sp/800/227/final
 - NSA CNSA 2.0: https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF
-- IETF hybrid ECDHE-MLKEM for TLS: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/
+- IETF hybrid ECDHE-MLKEM for TLS, RFC 10024: https://www.rfc-editor.org/rfc/rfc10024.html (draft history: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/)
 - IETF HPKE PQ: https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/ · Composite ML-DSA: https://datatracker.ietf.org/doc/draft-ietf-lamps-pq-composite-sigs/
 - OpenSSL 3.5 release notes: https://openssl-library.org/news/openssl-3.5-notes
 - OpenSSH 10.0 release notes / PQ page: https://www.openssh.com/txt/release-10.0 · https://www.openssh.com/pq.html
-- Go: https://go.dev/doc/go1.24 · https://go.dev/doc/go1.26 · https://pkg.go.dev/crypto/hpke · https://pkg.go.dev/crypto/mlkem
+- Go: https://go.dev/doc/go1.24 · https://go.dev/doc/go1.26 · https://pkg.go.dev/crypto/hpke · https://pkg.go.dev/crypto/mlkem · https://pkg.go.dev/crypto/mldsa
 - OpenJDK JEP 496 / 497 / 527: https://openjdk.org/jeps/496 · https://openjdk.org/jeps/497 · https://openjdk.org/jeps/527
 - .NET 10 PQC: https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/libraries · https://devblogs.microsoft.com/dotnet/post-quantum-cryptography-in-dotnet/
 - Node.js WebCrypto: https://nodejs.org/api/webcrypto.html
@@ -584,6 +584,8 @@ aws elbv2 describe-ssl-policies --query "SslPolicies[?contains(Name,'PQ')].Name"
 - AWS ALB/NLB PQ: https://aws.amazon.com/about-aws/whats-new/2025/11/network-load-balancers-post-quantum-key-exchange-tls · https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html
 - AWS CloudFront PQ: https://aws.amazon.com/about-aws/whats-new/2025/09/amazon-cloudfront-TLS-policy-post-quantum-support
 - AWS KMS ML-DSA: https://docs.aws.amazon.com/kms/latest/developerguide/mldsa.html · AWS KMS/ACM/Secrets Manager ML-KEM TLS: https://aws.amazon.com/blogs/security/ml-kem-post-quantum-tls-now-supported-in-aws-kms-acm-and-secrets-manager
+- Azure Front Door TLS key exchange policy: https://learn.microsoft.com/azure/frontdoor/tls-key-exchange-policy · Azure App Service PQ TLS: https://azure.github.io/AppService/2026/11/09/post-quantum-tls-app-service-azure-functions.html
+- Windows TLS supported groups (Schannel ML-KEM): https://learn.microsoft.com/windows/win32/secauthn/tls-supported-groups-in-windows-11-24h2-and-later
 - Google Cloud LB PQ TLS: https://docs.cloud.google.com/load-balancing/docs/post-quantum-tls · Google Cloud PQC roadmap: https://cloud.google.com/blog/products/identity-security/pqc-in-plaintext-google-clouds-post-quantum-cryptography-roadmap
 - NGINX PQC: https://blog.nginx.org/blog/pqc-nginx · HAProxy PQC: https://www.haproxy.com/blog/how-to-enable-post-quantum-cryptography-and-tls-termination-with-haproxy · Caddy tls: https://caddyserver.com/docs/caddyfile/directives/tls
 - PostgreSQL `ssl_groups`: https://www.postgresql.org/docs/18/runtime-config-connection.html

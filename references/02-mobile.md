@@ -56,7 +56,7 @@
 **Ref:** MASVS-NETWORK-1; CWE-319
 
 #### MOB-NET-02 · MUST
-**Rule:** Android: ship a Network Security Config with `cleartextTrafficPermitted="false"`, trust only system CAs in release (`<certificates src="user"/>` only inside `<debug-overrides>`), and no `android:usesCleartextTraffic="true"`.
+**Rule:** Android: ship a Network Security Config with `cleartextTrafficPermitted="false"`, trust only system CAs in release (`<certificates src="user"/>` only inside `<debug-overrides>`), and `android:usesCleartextTraffic="false"` set explicitly in the manifest, so a library or build plugin can't turn it on.
 **Why:** It blocks cleartext and user-installed MITM CAs in production.
 **Verify:** `res/xml/network_security_config.xml` is reviewed and the manifest references it; a MobSF scan agrees.
 **Ref:** MASVS-NETWORK-1; Android Network Security Configuration docs; CWE-319
@@ -106,7 +106,7 @@
 ## MOB-PLAT — Platform interaction (deep links, intents, IPC)
 
 #### MOB-PLAT-01 · MUST
-**Rule:** Use verified links for sensitive deep links: Android App Links (`autoVerify="true"` + `assetlinks.json`) and iOS Universal Links (`apple-app-site-association`). Treat **every** deep-link parameter as untrusted input: validate it, and never auto-execute actions (payments, auth, account changes) from a link without user confirmation.
+**Rule:** Use verified links for sensitive deep links: Android App Links (`autoVerify="true"` + `assetlinks.json`) and iOS Universal Links (`apple-app-site-association`). Treat **every** deep-link parameter as untrusted input: validate it, and never auto-execute actions (payments, auth, account changes) from a link without user confirmation. Never put auth tokens, session IDs, or one-time secrets in deep-link URLs (except the OAuth `code` and `state`, handled per MOB-AUTH-03).
 **Why:** Custom schemes can be hijacked by other apps, and link parameters are attacker-controlled.
 **Verify:** `adb shell pm get-app-links <pkg>` shows `verified`; the AASA file is served over HTTPS; a test with a malicious parameter is rejected.
 **Ref:** MASVS-PLATFORM-1; CWE-939
@@ -132,7 +132,7 @@
 #### MOB-PLAT-05 · SHOULD
 **Rule:** Keep sensitive data (OTPs, passwords, keys) off the clipboard, or set it as sensitive (Android 13+ `ClipDescription.EXTRA_IS_SENSITIVE`, iOS `UIPasteboard` with `expirationDate` / `localOnly`).
 **Why:** Other apps and cloud clipboard sync can read the clipboard.
-**Verify:** Code review of clipboard calls.
+**Verify:** `grep -rnE "setPrimaryClip|UIPasteboard|Clipboard\.set" <src>` — every hit on sensitive data sets the sensitive flag or expiry.
 **Ref:** MASVS-PLATFORM-3; CWE-200
 
 ---
@@ -182,7 +182,7 @@
 #### MOB-LEAK-03 · SHOULD
 **Rule:** Disable keyboard learning and autofill caching on sensitive fields (`autocorrectionType = .no`, `textContentType` set properly; Android `inputType="textPassword"` or `textNoSuggestions`, `importantForAutofill="no"` where appropriate).
 **Why:** Keyboard caches and third-party keyboards can capture input.
-**Verify:** Code review of the sensitive input fields.
+**Verify:** `grep -rnE "textContentType|autocorrectionType|inputType|importantForAutofill|autoCorrect|secureTextEntry" <src>` shows the settings on every password, OTP, and card field.
 **Ref:** MASVS-STORAGE-2; CWE-524
 
 #### MOB-LEAK-04 · MUST
@@ -190,6 +190,22 @@
 **Why:** Device logs can be read by other tools and support bundles.
 **Verify:** Run a release build and watch `adb logcat` or Console.app through the login and payment flows; nothing sensitive appears.
 **Ref:** MASVS-STORAGE-2; CWE-532
+
+#### MOB-LEAK-05 · MUST
+**Rule:** Scrub crash, error, and telemetry payloads before they are stored on the device or sent: mask emails, phone numbers, tokens, and free-text user input (crash SDK `beforeSend` hooks or equivalent, regex masking). Local pending-report queues are capped, short-lived, and contain no tokens. Disable SDK features that capture screenshots, view hierarchies, or request bodies on sensitive screens.
+**Why:** Crash reports and their queues end up in unencrypted storage and third-party dashboards.
+**Verify:** Trigger an error containing a test email and a test token; both the stored queue and the received report show them masked; SDK config reviewed.
+**Ref:** MASVS-STORAGE-2; MASVS-PRIVACY-1; CWE-532
+
+---
+
+## MOB-PUSH — Push notifications
+
+#### MOB-PUSH-01 · MUST · push
+**Rule:** Request notification permission in context. Register the push token only after login, and unregister it on logout. Don't show sensitive content in notification text by default (lock screen), and offer a privacy setting. Treat notification payloads and notification-tap deep links as untrusted input (MOB-PLAT-01), and fetch details over the authenticated API.
+**Why:** Lock-screen previews leak data, and notification payloads are an input channel.
+**Verify:** Lock-screen preview test with a sensitive event; logout removes the token on the server; a crafted notification with a malicious deep link is rejected.
+**Ref:** MASVS-PLATFORM-1; MASVS-PLATFORM-3; MASVS-PRIVACY-1
 
 ---
 
@@ -208,7 +224,7 @@
 **Ref:** MASVS-RESILIENCE-2; OWASP API Top 10 2023 API6
 
 #### MOB-RES-03 · SHOULD
-**Rule:** Enable code shrinking and obfuscation in release: Android R8 (`minifyEnabled true`, `shrinkResources true`); Flutter `--obfuscate --split-debug-info=<dir>`; iOS strip symbols. Keep the mapping files private and archived for crash symbolication.
+**Rule:** Enable code shrinking and obfuscation in release: Android R8 (`minifyEnabled true`, `shrinkResources true`); Flutter `--obfuscate --split-debug-info=<dir>`; iOS strip symbols. Keep the mapping files private and archived for crash symbolication. After enabling shrinking, run a release-build smoke test of every critical flow (login, camera and media, payments, notifications) before shipping.
 **Why:** It raises the cost of reverse engineering (it's not a security boundary).
 **Verify:** Build config; a decompiled release shows obfuscated names.
 **Ref:** MASVS-RESILIENCE-3
@@ -220,9 +236,9 @@
 **Ref:** MASVS-RESILIENCE-2; MASVS-RESILIENCE-4; CWE-489
 
 #### MOB-RES-05 · MUST
-**Rule:** Sign releases with keys kept outside the repo (Play App Signing with an upload key in CI secrets or a KMS; Apple certificates in the keychain or CI secure storage). Enable Play App Signing key upgrade or rotation where available, and document the plan for PQ app signing (Google announced ML-DSA support for Play app signing in the Android 17 cycle — see PQC-MOB-02).
+**Rule:** Sign releases with keys kept outside the repo (Play App Signing with an upload key in CI secrets or a KMS; Apple certificates in the keychain or CI secure storage). Release builds are never signed with the debug keystore: the release build fails if the release key isn't configured. Enable Play App Signing key upgrade or rotation where available, and document the plan for PQ app signing (Google announced ML-DSA support for Play app signing in the Android 17 cycle — see PQC-MOB-02).
 **Why:** A leaked signing key lets attackers ship "official" malicious updates.
-**Verify:** No `.jks`, `.keystore`, or `.p12` in the repo (gitleaks); the CI uses secret-backed signing.
+**Verify:** No `.jks`, `.keystore`, or `.p12` in the repo (gitleaks); the CI uses secret-backed signing; `apksigner verify --print-certs <app-release.apk>` shows your upload or app-signing certificate, not `CN=Android Debug`.
 **Ref:** MASVS-CODE-1; MASVS-RESILIENCE-2; CWE-321
 
 ---
@@ -230,9 +246,9 @@
 ## MOB-PRIV — Privacy and permissions
 
 #### MOB-PRIV-01 · MUST
-**Rule:** Request the minimum permissions, at runtime, at the moment of use, with a clear rationale. Prefer privacy-preserving APIs (Photo Picker, approximate location, scoped storage).
+**Rule:** Request the minimum permissions, at runtime, at the moment of use, with a clear rationale. Prefer privacy-preserving APIs (Photo Picker, approximate location, scoped storage). Review the **merged** manifest, including permissions added by libraries, and remove unneeded ones (`tools:node="remove"`, or `blockedPermissions` in Expo app config). Flag high-risk permissions such as `SYSTEM_ALERT_WINDOW`, `QUERY_ALL_PACKAGES`, legacy `WRITE_EXTERNAL_STORAGE`, and background location.
 **Why:** Fewer permissions mean less to abuse and less data collected.
-**Verify:** Every permission in the manifest or `Info.plist` maps to a feature; there are no unused permissions.
+**Verify:** `aapt dump permissions <app-release.apk>` (or the merged-manifest report) and `Info.plist` usage strings list only permissions that map to a feature; there are no unused permissions.
 **Ref:** MASVS-PRIVACY-1; MASVS-PLATFORM-1
 
 #### MOB-PRIV-02 · MUST
@@ -336,3 +352,9 @@
 **Why:** RN WebView and Linking are common injection and redirect paths.
 **Verify:** Code review; tests with malicious URLs.
 **Ref:** MASVS-PLATFORM-1; MASVS-PLATFORM-2; CWE-601
+
+#### MOB-RN-06 · MUST · React Native (Expo prebuild/CNG)
+**Rule:** When native folders are generated (Expo prebuild / Continuous Native Generation), set every security-relevant native setting through app config and config plugins: cleartext traffic off, `allowBackup` false, release signing, R8 and resource shrinking, blocked permissions, network security config, ATS. Don't hand-edit the generated `android/` or `ios/` folders, because they are overwritten.
+**Why:** Hand edits disappear on the next prebuild, silently reverting the hardening.
+**Verify:** Run `npx expo prebuild --clean`, then inspect the generated manifest, Gradle files, and `Info.plist`: every setting is present.
+**Ref:** MASVS-CODE-1; MASVS-RESILIENCE-3; Expo docs (Continuous Native Generation, config plugins)

@@ -92,6 +92,14 @@
 **Verify:** Reports archived; PQ check output saved as evidence (PQC-TLS-05).
 **Ref:** SRV-TLS-*; PQC-TLS-01
 
+### VER-EXT
+
+#### VER-EXT-01 · MUST
+**Rule:** After every infrastructure or proxy change, and on a schedule, verify exposure **from outside** your network: a full TCP port scan over IPv4 and IPv6 (only intended ports open); unknown `Host` or SNI gets no content (SRV-PROXY-08); `/.env`, `/.git/config`, `*.map`, scanner paths, API docs, and metrics return 404 or 401; security headers are present on pages, assets, and errors; TLS and PQ group checks pass (VER-TLS-01); DNS checks pass (CAA, DNSSEC, SPF/DMARC); and a direct request to the origin IP that bypasses the CDN is refused.
+**Why:** Configs that look right from inside the network often leak something from outside.
+**Verify:** The script or CI job output (job `exposure` in `examples/github-actions-security.yml`) is archived with the change.
+**Ref:** NIST SP 800-115; OWASP WSTG-CONF; CIS Controls v8 18
+
 ### VER-SBOM
 
 #### VER-SBOM-01 · MUST

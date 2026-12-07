@@ -32,9 +32,9 @@
 **Ref:** CIS Benchmarks §4 (Logging and Auditing); NIST SP 800-92
 
 #### SRV-OS-05 · MUST
-**Rule:** Lock down file permissions and kernel settings: no world-writable files in system paths, `/tmp` mounted `noexec,nosuid,nodev` where compatible, and sysctl hardening (`kernel.kptr_restrict=2`, `kernel.dmesg_restrict=1`, `net.ipv4.conf.all.rp_filter=1`, `fs.protected_symlinks=1`, `net.ipv4.conf.all.accept_redirects=0`).
+**Rule:** Lock down file permissions and kernel settings: no world-writable files in system paths, `/tmp` mounted `noexec,nosuid,nodev` where compatible, and sysctl hardening (`kernel.kptr_restrict=2`, `kernel.dmesg_restrict=1`, `net.ipv4.conf.all.rp_filter=1`, `fs.protected_symlinks=1`, `net.ipv4.conf.all.accept_redirects=0`, `net.ipv4.tcp_syncookies=1`), plus ICMP echo rate limiting at the host firewall.
 **Why:** It limits privilege escalation and network attacks.
-**Verify:** `sysctl -a | grep -E 'kptr|dmesg|rp_filter|protected_'`; `findmnt /tmp`.
+**Verify:** `sysctl -a | grep -E 'kptr|dmesg|rp_filter|protected_|tcp_syncookies'`; `findmnt /tmp`.
 **Ref:** CIS Benchmarks §1, §3
 
 #### SRV-OS-06 · SHOULD
@@ -85,6 +85,40 @@
 
 ---
 
+## SRV-DNS — DNS and domains
+
+#### SRV-DNS-01 · MUST · custom domain
+**Rule:** Protect the domain at the registrar: registrar lock (client transfer, update, and delete prohibited), registry lock for business-critical domains where offered, auto-renew with a valid payment method, registrar and DNS accounts under MFA (XC-ACCT-01), and a recovery email address that isn't on the same domain.
+**Why:** Domain hijacking or expiry redirects all traffic and email, and lets attackers obtain valid TLS certificates.
+**Verify:** `whois <domain>` shows `clientTransferProhibited` (plus update and delete prohibited where supported); auto-renew is on in the registrar console; the expiry date is at least a year away.
+**Ref:** ICANN SSAC SAC044; NIST SP 800-81-2; CIS Controls v8 12.1
+
+#### SRV-DNS-02 · SHOULD · custom domain
+**Rule:** Sign zones with DNSSEC (DS record published at the registrar) where the DNS provider supports it, and monitor signature validity.
+**Why:** It prevents spoofing and cache poisoning of your DNS answers.
+**Verify:** `dig +dnssec <domain> A` returns RRSIG records; `delv <domain>` reports "fully validated"; DNSViz shows no errors.
+**Ref:** RFC 4033; RFC 4034; RFC 4035; NIST SP 800-81-2
+
+#### SRV-DNS-03 · MUST · custom domain
+**Rule:** Remove dangling DNS records: CNAME, A, or AAAA records that point to deleted cloud resources, de-provisioned PaaS apps, storage buckets, CDN endpoints, or released IP addresses. Delete the DNS record before (or together with) the resource it points to, and scan the zone regularly.
+**Why:** Dangling records allow subdomain takeover: an attacker claims the abandoned resource and serves content, gets certificates, and receives cookies on your subdomain.
+**Verify:** Zone export reviewed: every record resolves to a resource you own; a takeover scanner (for example dnsReaper or subjack) reports nothing.
+**Ref:** CWE-350; OWASP WSTG-CONF-10 (Test for Subdomain Takeover)
+
+#### SRV-DNS-04 · MUST · custom domain
+**Rule:** Configure email authentication for every domain: SPF listing only real senders and ending in `-all`; DKIM signing for every sending service; DMARC with `p=quarantine` or `p=reject` and aggregate reporting (`rua`). Domains that never send mail publish `v=spf1 -all` and `v=DMARC1; p=reject`. SHOULD also add MTA-STS and TLS-RPT for inbound mail.
+**Why:** It stops spoofed email from your domain (phishing of users and staff, password-reset fraud).
+**Verify:** `dig +short TXT <domain>`, `dig +short TXT _dmarc.<domain>`, and `dig +short TXT <selector>._domainkey.<domain>` show the records; a test message shows `spf=pass dkim=pass dmarc=pass` in its headers.
+**Ref:** RFC 7208 (SPF); RFC 6376 (DKIM); RFC 7489 (DMARC); RFC 8461 (MTA-STS); CISA BOD 18-01
+
+#### SRV-DNS-05 · MUST · CDN/WAF in front
+**Rule:** When a CDN or WAF proxies the site, keep the origin address secret: no DNS records (including legacy, `direct`, `origin`, `ftp`, mail/MX, or old API hostnames) point to the origin IP; outbound email isn't sent from the origin host; and after enabling the proxy, move the origin to a new IP, because old IPs stay in historical DNS datasets. Then lock the origin to the proxy (SRV-WAF-02).
+**Why:** A leaked origin IP lets attackers bypass the WAF, DDoS protection, and edge rate limits.
+**Verify:** Zone review finds no record exposing the origin; searching the origin IP in passive-DNS and certificate-transparency tools finds nothing current; a direct request to the origin IP from outside is refused (SRV-WAF-02).
+**Ref:** OWASP WSTG-INFO-02; CIS Controls v8 12.x, 13.x
+
+---
+
 ## SRV-FW — Network and firewall
 
 #### SRV-FW-01 · MUST
@@ -105,6 +139,24 @@
 **Verify:** External scan; the access-path documentation.
 **Ref:** CIS Controls v8 12.x; OWASP API Top 10 2023 API8
 
+#### SRV-FW-04 · MUST · cloud VPC
+**Rule:** Segment the network into tiers: a public subnet holding only load balancers, proxies, or bastions; private subnets for application and worker hosts; and an isolated data subnet with **no route to the internet** that accepts database traffic only from the application tier. Add subnet-level network ACLs (stateless) with explicit deny and correct ephemeral-port return rules as a second filter beside security groups.
+**Why:** Tiering limits what a compromised host can reach, and keeps data stores off the internet even if a security group is misconfigured.
+**Verify:** Route tables: the data subnet has no internet or NAT gateway route (unless a documented need); the network ACL listing shows explicit allows and a final deny; a connection test from the public tier to the DB port fails.
+**Ref:** CIS AWS/GCP/Azure Foundations Benchmarks (networking); NIST SP 800-53 SC-7; NIST SP 800-41
+
+#### SRV-FW-05 · MUST · cloud VPC
+**Rule:** Don't use the cloud provider's default security group, default firewall rules, or default VPC for workloads. Restrict the default security group to deny all inbound and outbound traffic, and allow no rule with `0.0.0.0/0` or `::/0` on administration or database ports.
+**Why:** Default groups are often permissive and get attached to new resources silently.
+**Verify:** AWS: `aws ec2 describe-security-groups --filters Name=group-name,Values=default` shows no rules; GCP: no `default-allow-*` firewall rules; Azure: no NSG rule with source `Any` on admin ports; CSPM findings are clean.
+**Ref:** CIS AWS Foundations Benchmark (default security group restricts all traffic); CIS GCP Foundations Benchmark (default network)
+
+#### SRV-FW-06 · MUST · hosts you operate
+**Rule:** Host firewall rules (ufw, firewalld, nftables, iptables) are default deny inbound, persist across reboot, and cover **IPv6** with the same policy as IPv4 (ufw `IPV6=yes`, nftables `inet` family tables, or explicit `ip6tables` rules). Rate-limit SSH at the firewall (for example `ufw limit 22/tcp`) wherever SSH is exposed.
+**Why:** Rules that vanish after a reboot, or an unfiltered IPv6 stack, silently bypass the firewall.
+**Verify:** After a reboot, `ufw status verbose` or `nft list ruleset` shows the rules; `ip6tables -S` or the `inet` table covers IPv6; an external IPv6 scan (`nmap -6 -Pn <host>`) shows only intended ports.
+**Ref:** CIS Benchmarks (host-based firewall, IPv4 and IPv6 sections); NIST SP 800-41
+
 ---
 
 ## SRV-TLS — TLS configuration
@@ -122,7 +174,7 @@
 **Ref:** NIST SP 800-52 Rev2; Mozilla Server Side TLS; CWE-327
 
 #### SRV-TLS-03 · MUST
-**Rule:** Send HSTS: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`. Submit to hstspreload.org once every subdomain is HTTPS-only (preloading is hard to undo).
+**Rule:** Send HSTS: `Strict-Transport-Security: max-age=63072000; includeSubDomains`. Add `preload` and submit to hstspreload.org only once every current and future subdomain is HTTPS-only and the domain is final (preloading is hard to undo; see XC-SDLC-06).
 **Why:** It prevents SSL stripping and first-visit downgrade.
 **Verify:** `curl -sI https://<host> | grep -i strict-transport`; the preload status on hstspreload.org.
 **Ref:** RFC 6797; ASVS 5.0 V12 (Secure Communication)
@@ -204,10 +256,44 @@
 **Ref:** OWASP API Top 10 2023 API4
 
 #### SRV-PROXY-06 · MUST
-**Rule:** Block access to hidden and sensitive files (`location ~ /\.(?!well-known) { deny all; }`): `.git`, `.env`, backups (`*.bak`, `*.sql`, `*.zip`), and directory listing (`autoindex off`).
+**Rule:** Block access to hidden and sensitive files (`location ~ /\.(?!well-known) { deny all; }`): `.git`, `.env`, backups (`*.bak`, `*.sql`, `*.zip`), and directory listing (`autoindex off`). Also return a plain 404 for `*.map` source maps (FE-BUILD-01) and for common scanner paths that don't exist in your stack (for example `/wp-admin`, `/wp-login.php`, `/xmlrpc.php`, `/phpmyadmin`, `/cgi-bin`).
 **Why:** It prevents source and secret disclosure.
-**Verify:** `curl -sI https://<host>/.git/config` and `/.env` both return 403 or 404.
+**Verify:** `curl -sI https://<host>/.git/config`, `/.env`, `/wp-login.php`, and `/<bundle>.js.map` all return 403 or 404.
 **Ref:** CWE-538; CWE-548
+
+#### SRV-PROXY-07 · MUST
+**Rule:** Application servers listen only on loopback, a Unix socket, or a private interface. The reverse proxy or load balancer is the only public listener.
+**Why:** A directly exposed app port skips the TLS, headers, rate limits, and WAF rules at the proxy.
+**Verify:** `ss -tlnp` shows the app bound to `127.0.0.1`, a socket, or a private IP; an external probe of the app port fails.
+**Ref:** CIS Controls v8 4.4; NIST SP 800-53 SC-7
+
+#### SRV-PROXY-08 · MUST
+**Rule:** Configure a catch-all default server for requests with an unknown `Host` header or with no or unknown SNI. It returns nothing (nginx `return 444;`, plus `ssl_reject_handshake on;` in the default TLS server, nginx ≥ 1.19.4) or a bare 403/421. Only explicitly configured hostnames reach the application.
+**Why:** It blocks IP-based scanning, Host-header attacks, and your site being served under attacker-controlled domains.
+**Verify:** `curl -sk -o /dev/null -w "%{http_code}" -H "Host: invalid.example" https://<origin-ip>/` prints `000` (connection closed) or 403/421; `openssl s_client -connect <origin-ip>:443 -servername invalid.example` fails the handshake.
+**Ref:** nginx docs, `ssl_reject_handshake` (https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_reject_handshake, checked 2026-12-07); OWASP WSTG-INPV-17 (Host Header Injection); CWE-644
+
+#### SRV-PROXY-09 · SHOULD
+**Rule:** Allow only the HTTP methods each location needs (for example `GET`, `HEAD`, and `OPTIONS` for static sites) and return 405 for the rest. Disable `TRACE` everywhere.
+**Why:** It reduces attack surface: unexpected verbs reaching handlers, and cross-site tracing.
+**Verify:** `curl -X TRACE -I https://<host>/` and `curl -X PUT -I https://<host>/<static-path>` return 405.
+**Ref:** CIS NGINX Benchmark; CIS Apache Benchmark; CWE-650
+
+---
+
+## SRV-BAN — Automated IP banning
+
+#### SRV-BAN-01 · SHOULD · hosts you operate
+**Rule:** On hosts you operate, run automated IP banning (fail2ban or CrowdSec) with jails for: SSH, reverse-proxy authentication failures, scanner-path probes, repeated 429 responses, and the application's structured authentication-failure log lines (login, OTP, MFA). Use incremental ban times (for example 1 h, doubling up to 1 week), sensible `findtime` and `maxretry`, an allowlist for admin IPs, and the systemd journal or a dedicated log file as the source. Test every filter against real log lines before enabling it.
+**Why:** It cheaply removes brute-force and scanning noise and slows targeted attacks.
+**Verify:** `fail2ban-client status` lists the jails; `fail2ban-regex <logfile> <filter>` matches real sample lines; a test IP gets banned and can be unbanned (`fail2ban-client set <jail> unbanip <ip>`).
+**Ref:** CIS Controls v8 13.x; NIST SP 800-53 AC-7, SI-4; CWE-307
+
+#### SRV-BAN-02 · MUST
+**Rule:** Bans and rate limits act on the **real client IP**. The application emits a structured log line for every authentication failure, with the client IP (XC-LOG-01). The proxy derives the client IP only from trusted upstreams (the CDN's published IP ranges via `set_real_ip_from`, plus the CDN's client-IP header). The app's trusted-proxy hop count equals the actual number of proxies (API-CFG-03). Behind a CDN, or on a managed platform without host-level banning, ban at the edge instead (WAF rate-limiting rules or IP lists).
+**Why:** With the wrong client IP, bans hit the proxy or CDN (blocking everyone), or attackers spoof `X-Forwarded-For` to dodge limits.
+**Verify:** Trigger failed logins: the log line and the ban show your test client's IP, not the proxy's; a forged `X-Forwarded-For` doesn't change it; edge rules exist where there is no host firewall.
+**Ref:** CWE-348; OWASP API Top 10 2023 API4
 
 ---
 
@@ -260,6 +346,12 @@
 **Why:** These are container-escape and DoS vectors.
 **Verify:** Compose or pod spec review; Checkov or kube-score checks pass.
 **Ref:** CIS Docker Benchmark 5.4, 5.10, 5.31; Pod Security Standards (Baseline/Restricted)
+
+#### SRV-CTR-09 · MUST
+**Rule:** Account for container runtimes bypassing the host firewall: Docker and similar runtimes publish ports through their own NAT rules, which take effect before ufw or firewalld input rules. Bind published ports to loopback or a private interface (`"127.0.0.1:3000:3000"`) so only the reverse proxy is public, or enforce filtering in the `DOCKER-USER` chain. Apply this to development compose files too.
+**Why:** A port the firewall seems to block can still be reachable from the internet through the runtime's rules.
+**Verify:** `docker ps --format '{{.Names}} {{.Ports}}'` shows no `0.0.0.0:` or `[::]:` bindings except the proxy; an external `nmap -Pn -p <app-port> <host>` shows closed or filtered.
+**Ref:** Docker docs (packet filtering and firewalls, DOCKER-USER chain); CIS Docker Benchmark 5.13
 
 ---
 
@@ -365,6 +457,12 @@
 **Verify:** IaC review; `aws lambda get-function-configuration` shows no secrets in `Environment`.
 **Ref:** CIS AWS Foundations Benchmark; OWASP Serverless Top 10
 
+#### SRV-CLOUD-09 · MUST · object storage
+**Rule:** Object storage on any provider (hyperscaler or S3-compatible service) is private by default: no public buckets except dedicated public-asset buckets; bucket CORS allows only your own origins and the methods actually used; access keys are scoped to one bucket and the operations needed (XC-ACCT-02); and user files are reached only through short-lived presigned URLs (API-FILE-06, API-FILE-07).
+**Why:** Public or over-shared buckets and wildcard CORS expose user files to anyone.
+**Verify:** Anonymous `curl https://<bucket-endpoint>/<known-object>` returns 403; a CORS preflight with `Origin: https://evil.example` gets no `Access-Control-Allow-Origin`; key permissions are reviewed.
+**Ref:** CIS AWS/GCP/Azure Foundations Benchmarks (storage); CWE-284; CWE-942
+
 ---
 
 ## SRV-WAF — Edge protection (WAF / DDoS / bots)
@@ -376,7 +474,7 @@
 **Ref:** OWASP Core Rule Set; PCI DSS 4.0 Req 6.4.2
 
 #### SRV-WAF-02 · SHOULD
-**Rule:** Use DDoS protection at the edge (CDN or cloud-native: Cloudflare, AWS Shield, Cloud Armor, Azure DDoS Protection) and keep origins reachable **only** from the CDN or LB (origin IP allowlist, authenticated origin pulls, or private connectivity such as Cloudflare Tunnel).
+**Rule:** Use DDoS protection at the edge (CDN or cloud-native: Cloudflare, AWS Shield, Cloud Armor, Azure DDoS Protection) and keep origins reachable **only** from the CDN or LB (origin IP allowlist, authenticated origin pulls, or private connectivity such as Cloudflare Tunnel). If the hosting platform can't restrict source IPs, require a secret header or mTLS between the CDN and the origin, and reject requests without it at the proxy or app. Keep the origin address secret (SRV-DNS-05).
 **Why:** An exposed origin bypasses every edge control.
 **Verify:** A direct request to the origin IP is refused.
 **Ref:** CIS Controls v8 13.x
@@ -386,6 +484,16 @@
 **Why:** It reduces automated abuse.
 **Verify:** Bot rules configured for the listed paths.
 **Ref:** OWASP API Top 10 2023 API6; OWASP Automated Threats Handbook
+
+---
+
+## SRV-CDN — CDN and cache safety
+
+#### SRV-CDN-01 · MUST · CDN/caching proxy
+**Rule:** CDN and proxy caches never store private or personalized responses: authenticated and user-specific responses send `Cache-Control: private, no-store` (FE-HDR-01); cache rules bypass the cache when a session cookie or `Authorization` header is present; dynamic routes are never cached by file extension (web cache deception, for example `/account/profile.css`); responses with `Set-Cookie` aren't cached; and the cache key or `Vary` covers every input that changes the response.
+**Why:** A cached private response leaks one user's data, including tokens, to everyone who requests the same URL.
+**Verify:** While logged in, request `https://<host>/<private-path>/nonexistent.css` twice, then from a logged-out client: the response is never a cache HIT (`cf-cache-status`, `x-cache`, `age`) and never shows private data; CDN cache rules are reviewed.
+**Ref:** CWE-524; CWE-525; OWASP WSTG-ATHN-06 (Browser Cache Weaknesses)
 
 ---
 

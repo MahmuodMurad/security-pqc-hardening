@@ -63,7 +63,7 @@
 #### FE-CSP-04 · SHOULD
 **Rule:** Roll out CSP changes with `Content-Security-Policy-Report-Only` and a reporting endpoint (`report-to` + `Reporting-Endpoints`) before enforcing, and keep reporting on in enforce mode.
 **Why:** You find breakage and real attacks without outages.
-**Verify:** The reporting endpoint receives reports; a dashboard exists.
+**Verify:** The reporting endpoint receives reports; a dashboard exists; the E2E suite runs against the **production build** with the CSP enforced and records zero violations.
 **Ref:** W3C Reporting API; ASVS 5.0 V3
 
 #### FE-CSP-05 · MUST
@@ -202,6 +202,12 @@
 **Verify:** E2E passkey registration and login; the server verifies the challenge, origin, rpId, and signature counter.
 **Ref:** W3C WebAuthn L3; ASVS 5.0 V6; NIST SP 800-63B-4
 
+#### FE-AUTH-04 · MUST
+**Rule:** UI-level gating (hidden buttons, disabled fields, client-side route guards, role flags in frontend state) is only UX, never authorization. Every action in admin dashboards and back-office tools is enforced by the API per role and per object (API-AUTHZ-01..03).
+**Why:** Attackers call the API directly, and anything the client hides it can still request.
+**Verify:** With a low-privilege session, replay each admin API call captured from a high-privilege session (curl or an intercepting proxy); every call returns 403. The route-policy test (API-AUTHZ-07) covers admin routes.
+**Ref:** OWASP API Top 10 2023 API5; ASVS 5.0 V8; CWE-602
+
 ---
 
 ## FE-DOM — DOM-based issues
@@ -221,7 +227,7 @@
 #### FE-DOM-03 · SHOULD
 **Rule:** Avoid DOM clobbering: don't read globals that user-supplied `id`/`name` attributes could shadow, and sanitize with DOMPurify `SANITIZE_NAMED_PROPS` where user HTML is allowed.
 **Why:** Clobbered globals can redirect script logic.
-**Verify:** Code review of `window.x` / `document.x` lookups.
+**Verify:** `grep -rnE "window\.[a-zA-Z_]+\s*(\|\||&&|\?)|document\.[a-zA-Z_]+\s*(\|\||&&)" src/` — no security decisions read globals that page HTML could define; DOMPurify config includes `SANITIZE_NAMED_PROPS` where user HTML is rendered.
 **Ref:** CWE-79
 
 #### FE-DOM-04 · MUST
@@ -267,9 +273,9 @@
 ## FE-HDR — Security response headers
 
 #### FE-HDR-01 · MUST
-**Rule:** Every HTML response sends: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` (see SRV-TLS-03), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (or `no-referrer`), `Permissions-Policy` (FE-3P-03), `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` (or `same-site`), the CSP (FE-CSP-*), and `Cache-Control: no-store` on authenticated pages.
+**Rule:** Every HTML response sends: `Strict-Transport-Security: max-age=63072000; includeSubDomains` (add `preload` only once the readiness conditions in SRV-TLS-03 are met), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (or `no-referrer`), `Permissions-Policy` (FE-3P-03), `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` (or `same-site`), the CSP (FE-CSP-*), and `Cache-Control: no-store` on authenticated pages.
 **Why:** These are cheap and broad browser-side protections.
-**Verify:** `curl -sI https://<host>/` plus securityheaders.com or the ZAP baseline report.
+**Verify:** An automated test (integration or E2E, run in CI) asserts the header set on the API, the HTML app, static assets, and error pages; spot-check with `curl -sI https://<host>/` or the ZAP baseline report.
 **Ref:** OWASP Secure Headers Project; ASVS 5.0 V3; CWE-693
 
 ---
@@ -317,7 +323,7 @@
 ## FE-BUILD — Build and bundle hygiene
 
 #### FE-BUILD-01 · SHOULD
-**Rule:** Don't serve public source maps in production. Either don't generate them, or upload them privately to the error tracker (for example `productionBrowserSourceMaps: false`, or Sentry upload then delete).
+**Rule:** Don't serve public source maps in production. Either don't generate them, or upload them privately to the error tracker (for example `productionBrowserSourceMaps: false`, `build.sourcemap: false`, or upload then delete). As a safety net, the proxy returns 404 for `*.map` (SRV-PROXY-06).
 **Why:** Source maps expose source code, comments, and sometimes secrets.
 **Verify:** `curl -I https://<host>/<bundle>.js.map` returns 404.
 **Ref:** CWE-540
@@ -333,3 +339,27 @@
 **Why:** Frontend dependency trees are huge and frequently compromised.
 **Verify:** CI job.
 **Ref:** OWASP Top 10 2021 A06; CWE-1395
+
+#### FE-BUILD-04 · SHOULD · SPA
+**Rule:** Serve SPA assets with cache headers that match their naming: content-hashed files (for example `/assets/app-<hash>.js`) get `Cache-Control: public, max-age=31536000, immutable`; the HTML entry point (`index.html`) and service-worker scripts get `Cache-Control: no-cache`, so security fixes, CSP changes, and new asset hashes reach users immediately.
+**Why:** A long-cached `index.html` keeps users on old, possibly vulnerable code and old security headers.
+**Verify:** `curl -sI https://<host>/` shows `no-cache`; `curl -sI https://<host>/assets/<hashed-file>` shows `immutable`.
+**Ref:** RFC 9111 (HTTP Caching); ASVS 5.0 V3
+
+#### FE-BUILD-05 · MUST · SPA
+**Rule:** SPA fallback routing (`try_files $uri /index.html`, rewrite rules, or the host's SPA mode) serves `index.html` only for application routes inside the build directory. Missing asset and API paths return 404, not `index.html`. The document root is the build output only, never the repo or project root, and no `alias` or rewrite can reach files outside it.
+**Why:** Over-broad fallbacks hide missing files and confuse caches, and a wrong document root exposes source code, `.env`, or `.git`.
+**Verify:** `curl -s -o /dev/null -w "%{http_code}" https://<host>/assets/does-not-exist.js` returns 404; `/.env`, `/.git/config`, `/package.json`, and `/src/` return 404; path-traversal attempts return 400 or 404.
+**Ref:** CWE-22; CWE-552; ASVS 5.0 V13
+
+#### FE-BUILD-06 · MUST
+**Rule:** For every frontend and mobile JS build, list each environment variable exposed to the client (`VITE_*`, `REACT_APP_*`, `NEXT_PUBLIC_*`, `NUXT_PUBLIC_*`, `PUBLIC_*`, `EXPO_PUBLIC_*`, and any bundler `define` replacement) and confirm each is public by nature (API base URL, store links, publishable keys). Record the list as evidence in the coverage matrix.
+**Why:** Bundlers inline these values into code anyone can download, so one secret in the list is a leak.
+**Verify:** `grep -rhoE "(VITE|REACT_APP|NEXT_PUBLIC|NUXT_PUBLIC|PUBLIC|EXPO_PUBLIC)_[A-Z0-9_]+" src/ app/ .env* | sort -u` matches the reviewed list; the FE-BUILD-02 scan of the build output is clean.
+**Ref:** CWE-200; CWE-798; ASVS 5.0 V14
+
+#### FE-BUILD-07 · MUST
+**Rule:** Production builds exclude development tooling: state and query devtools panels, mock servers and mock service workers, debug routes and feature-flag override screens, and `console.*` calls that print data (strip them in the bundler, for example esbuild `drop: ['console', 'debugger']` or a terser option).
+**Why:** Dev tooling exposes internal state, tokens, and hidden functions to anyone with the page open.
+**Verify:** Grep the production build output for devtools package names, mock-handler code, and `console.log`; the browser console on production shows no data logging.
+**Ref:** CWE-489; CWE-532; ASVS 5.0 V13

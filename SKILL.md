@@ -60,7 +60,7 @@ All detailed rules live in `references/`. This file defines the **workflow**, th
 
 ### Phase 5 — Fix, step by step
 For each step:
-1. **Explain:** what will change, which rule IDs, why, and how to roll back.
+1. **Explain:** what will change, which rule IDs, why, the deployment order, and how to roll back. For changes that can lock out admins or users (firewall, SSH, MFA, pinning, HSTS preload, DNSSEC), follow the lockout-safe procedure in XC-SDLC-06. Deliver infrastructure changes as reviewed files (XC-SDLC-05), never as live production commands.
 2. **Implement:** minimal diff, using the rule's guidance and the snippets in the reference files.
 3. **Run:** build or start the app; run syntax checks for configs (`nginx -t`, `sshd -t`, `terraform validate`, and so on).
 4. **Test:** existing tests plus new positive and negative tests for the rule; run the relevant scanner.
@@ -80,7 +80,7 @@ The definition of done for each step is in `references/08-verification-ci.md` (V
 4. Compute the counts: total relevant, DONE, ALREADY-OK, N/A, NEEDS-USER-DECISION, BLOCKED. They must add up.
 
 ### Phase 8 — Report
-Copy `templates/final-report.md` → `security/final-report.md` and fill in every section: summary, coverage numbers, findings by severity, changes, decisions needed, blocked items, **PQC status per layer**, **CBOM summary**, compliance mapping, next steps, tool runs, and the PQC sources checked with dates. Then give the user a short chat summary with the coverage numbers and the top 3 next steps.
+Copy `templates/final-report.md` → `security/final-report.md` and fill in every section: summary, coverage numbers, findings by severity, changes, decisions needed, blocked items, **PQC status per layer**, **CBOM summary**, compliance mapping, **deployment order and rollback**, **manual actions for the owner** (console-only settings, provider MFA, credential rotation), **residual risks and accepted risks**, **not verified** (what you couldn't check, and why), **checked and fine**, next steps, tool runs, and the PQC sources checked with dates. Then give the user a short chat summary with the coverage numbers and the top 3 next steps.
 
 ---
 
@@ -103,10 +103,10 @@ Copy `templates/final-report.md` → `security/final-report.md` and fill in ever
 | `examples/github-actions-security.yml` | Phase 6 when CI is GitHub Actions (translate it for other CI tools) | `VER-*` |
 
 **Relevance shortcuts** (rules that are N/A unless the intake says otherwise):
-- `MOB-FLT-*` only for Flutter; `MOB-RN-*` only for React Native.
-- `FE-NEXT-*` only for Next.js or SSR frameworks.
-- `API-GQL-*` only with GraphQL; `API-WS-*` only with WebSockets; `API-HOOK-*` only with webhooks; `API-IDEM-01` only with payments or other non-idempotent side effects; `API-AUTHZ-06` only for multi-tenant; `API-INJ-04` only with LDAP; `API-CFG-04` Node only; `API-CFG-05` PHP only.
-- `SRV-K8S-*` only with Kubernetes; `SRV-CLOUD-08` only with serverless.
+- `MOB-FLT-*` only for Flutter; `MOB-RN-*` only for React Native (`MOB-RN-06` only with Expo prebuild/CNG); `MOB-PUSH-*` and `API-PUSH-*` only with push notifications.
+- `FE-NEXT-*` only for Next.js or SSR frameworks; `FE-BUILD-04/05` only for SPAs.
+- `API-GQL-*` only with GraphQL; `API-WS-*` only with WebSockets; `API-HOOK-*` only with webhooks; `API-IDEM-01` only with payments or other non-idempotent side effects; `API-AUTHZ-06` only for multi-tenant; `API-INJ-04` only with LDAP; `API-CFG-04` Node only; `API-CFG-05` PHP only; `API-OTP-*` only with SMS, email, or voice codes; `API-PAY-*` only with payments or in-app purchases; `API-LLM-*` only with AI/LLM features; `API-ADMIN-*` only with a staff or back-office plane; `API-FILE-06/07` only with object storage.
+- `SRV-K8S-*` only with Kubernetes; `SRV-CLOUD-08` only with serverless; `SRV-CLOUD-09` only with object storage; `SRV-DNS-*` only with a custom domain (`SRV-DNS-05` only behind a CDN/WAF); `SRV-FW-04/05` only with a cloud VPC; `SRV-FW-06`, `SRV-BAN-01`, `SRV-CTR-09` only on hosts you operate; `SRV-CDN-01` only with a CDN or caching proxy.
 - `DB-RLS-01` PostgreSQL multi-tenant; `DB-RLS-02` Supabase; `DB-FB-*` Firebase; `DB-REDIS-*` Redis; `DB-MONGO-*` MongoDB; `DB-MYSQL-*` MySQL.
 - `PQC-MOB-*`, `PQC-BE-*`: per platform and language in scope. `PQC-CNSA-01` only for ambition (d). `PQC-FIPS-01` only when FIPS is required. `PQC-APP-01` is required for ambition ≥ (c) or a data lifetime ≥ 10 years; otherwise record `NEEDS-USER-DECISION` with a recommendation.
 

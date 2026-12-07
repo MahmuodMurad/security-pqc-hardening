@@ -107,7 +107,35 @@ Libraries and versions that matter for PQC (OpenSSL, BoringSSL/AWS-LC, Go, JDK, 
 
 The agent isn't a lawyer. Legal interpretations are marked NEEDS-USER-DECISION.
 
-## 10. Next steps (prioritized)
+## 10. Deployment order and rollback (XC-SDLC-06)
+
+| # | Change (rule IDs) | Depends on | Lockout risk? | Rollback |
+|---|---|---|---|---|
+
+## 11. Manual actions for the owner
+
+Settings the agent can't apply from the repo (provider consoles, MFA enrollment, credential rotation, registrar locks, app-store settings).
+
+| # | Action | Where | Rule IDs | Done? |
+|---|---|---|---|---|
+
+## 12. Residual and accepted risks (XC-SUP-11)
+
+| Risk / advisory | Why it remains | Compensating controls | Owner | Revisit date or trigger |
+|---|---|---|---|---|
+
+## 13. Not verified
+
+What the agent could not check (no access, no network, tool missing, production-only behavior) and how the owner can check it. Never guess.
+
+| Item | Rule IDs | Reason not verified | How to verify |
+|---|---|---|---|
+
+## 14. Checked and fine
+
+Areas reviewed and found correct, with evidence (so they aren't re-audited without reason).
+
+## 15. Next steps (prioritized)
 
 1. …
 2. …

@@ -57,7 +57,8 @@
 - g) Serverless functions only (Lambda / Cloud Functions / Workers)
 - h) BaaS only (Firebase / Supabase, no custom backend)
 - i) Other: ___
-- Also: **GraphQL?** yes / no · **WebSockets / real-time?** yes / no · **Webhooks (incoming or outgoing)?** yes / no · **File uploads?** yes / no · **Payments?** yes / no
+- Also: **GraphQL?** yes / no · **WebSockets / real-time?** yes / no · **Webhooks (incoming or outgoing)?** yes / no · **File uploads?** yes / no (direct-to-storage / presigned? yes / no) · **Payments or in-app purchases?** yes / no
+- Also: **One-time codes by SMS, email, or voice?** yes / no · **Push notifications?** yes / no · **AI / LLM features (chat, RAG, agents, tool calling)?** yes / no · **Admin / staff / back-office panel?** yes / no · **Unauthenticated endpoints that store data (error reports, contact forms, telemetry)?** yes / no
 
 **B4. Database / data stores**
 - a) PostgreSQL
@@ -79,6 +80,8 @@
 - h) Cloudflare (CDN / WAF / Workers / Tunnel)
 - i) Other (Vercel, Netlify, Fly.io, Render, Heroku): ___
 - Also: **reverse proxy?** Nginx / Caddy / Traefik / HAProxy / Apache / cloud LB only
+- Also: **custom domain?** yes / no (registrar and DNS provider: ___) · **does the domain send email?** yes / no · **CDN or WAF in front of the origin?** yes / no · **object storage (S3-compatible)?** yes / no · **do you have shell access to the hosts?** yes / no (managed platform only)
+- Also: **which provider accounts exist** (code host, CI, cloud/PaaS, registrar/DNS, CDN, email, storage, payments, app stores), and is MFA on for each? (XC-ACCT-01)
 
 ---
 

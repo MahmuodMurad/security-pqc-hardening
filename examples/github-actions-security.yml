@@ -201,6 +201,56 @@ jobs:
           fail_action: true
 
   # ---------------------------------------------------------------- TLS + hybrid PQ (SRV-TLS-*, PQC-TLS-01/05, VER-TLS-01)
+  exposure:
+    name: External exposure checks (VER-EXT-01)
+    runs-on: ubuntu-latest
+    if: ${{ vars.PUBLIC_HOSTS != '' && github.event_name != 'pull_request' }}
+    env:
+      HOSTS: ${{ vars.PUBLIC_HOSTS }}       # space-separated public hostnames
+      ORIGIN_IP: ${{ vars.ORIGIN_IP }}      # optional: origin IP behind a CDN (must refuse direct requests)
+      DNS_DOMAIN: ${{ vars.DNS_DOMAIN }}    # optional: apex domain for CAA / DNSSEC / SPF / DMARC checks
+    steps:
+      - name: Sensitive paths, scanner paths, docs and metrics must not be served
+        run: |
+          fail=0
+          for h in $HOSTS; do
+            for p in /.env /.git/config /wp-login.php /phpmyadmin/ /docs /swagger /openapi.json /metrics /assets/does-not-exist.js.map; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "https://$h$p" || echo 000)
+              case "$code" in 401|403|404|405|410|000) echo "OK   $h$p -> $code" ;; *) echo "FAIL $h$p -> $code"; fail=1 ;; esac
+            done
+            # unknown Host must get no content (SRV-PROXY-08)
+            code=$(curl -sk -o /dev/null -w "%{http_code}" --max-time 15 -H "Host: invalid.example" "https://$h/" || echo 000)
+            case "$code" in 000|400|403|421|444) echo "OK   $h unknown Host -> $code" ;; *) echo "WARN $h unknown Host -> $code (CDN-fronted hosts may answer here; test ORIGIN_IP instead)" ;; esac
+            # security headers present (FE-HDR-01 / SRV-TLS-03)
+            hdrs=$(curl -sI --max-time 15 "https://$h/" | tr -d '\r' | tr 'A-Z' 'a-z')
+            for hd in strict-transport-security x-content-type-options content-security-policy referrer-policy; do
+              echo "$hdrs" | grep -q "^$hd:" && echo "OK   $h header $hd" || { echo "FAIL $h missing $hd"; fail=1; }
+            done
+            # TRACE disabled (SRV-PROXY-09)
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 -X TRACE "https://$h/" || echo 000)
+            [ "$code" = "200" ] && { echo "FAIL $h TRACE allowed"; fail=1; } || echo "OK   $h TRACE -> $code"
+          done
+          if [ -n "$ORIGIN_IP" ]; then
+            code=$(curl -sk -o /dev/null -w "%{http_code}" --max-time 15 "https://$ORIGIN_IP/" || echo 000)
+            case "$code" in 000|403|421|444) echo "OK   origin direct -> $code" ;; *) echo "FAIL origin reachable directly -> $code (SRV-WAF-02)"; fail=1 ;; esac
+          fi
+          exit $fail
+      - name: Open ports (IPv4) must match the allow-list
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nmap >/dev/null
+          for h in $HOSTS ${ORIGIN_IP}; do nmap -Pn --top-ports 1000 --open "$h"; done
+          # Review: only intended ports (usually 80/443) may be open. Run `nmap -6` from an IPv6-capable runner too.
+      - name: DNS checks (CAA, DNSSEC, SPF, DMARC)
+        if: ${{ vars.DNS_DOMAIN != '' }}
+        run: |
+          sudo apt-get install -y -qq dnsutils >/dev/null
+          fail=0
+          dig +short CAA "$DNS_DOMAIN" | grep -q issue || { echo "FAIL no CAA record"; fail=1; }
+          dig +dnssec +short A "$DNS_DOMAIN" | grep -q "^A " && echo "OK   DNSSEC RRSIG present" || echo "WARN no RRSIG (SRV-DNS-02 is SHOULD)"
+          dig +short TXT "$DNS_DOMAIN" | grep -q "v=spf1" || { echo "FAIL no SPF record"; fail=1; }
+          dig +short TXT "_dmarc.$DNS_DOMAIN" | grep -qE "p=(quarantine|reject)" || { echo "FAIL DMARC missing or p=none"; fail=1; }
+          exit $fail
+
   tls-pq:
     name: TLS posture + hybrid PQ negotiation
     runs-on: ubuntu-latest
