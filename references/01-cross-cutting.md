@@ -82,6 +82,12 @@
 **Verify:** Commit history shows one finding or rule ID per commit; the production environment shows required reviewers or manual approval.
 **Ref:** NIST SSDF PS.1, PW.7; OWASP Top 10 CI/CD Security Risks CICD-SEC-1
 
+#### XC-SDLC-08 · SHOULD
+**Rule:** After hardening, persist the project's security rules for future work: add the relevant parts of `templates/project-rules-block.md` (secrets, auth, validation, crypto and PQ baseline) to the agent instruction file the repo uses (`CLAUDE.md`, `AGENTS.md`, or both), adapted to the project's paths. Update the block on later runs instead of duplicating it.
+**Why:** Coding agents and new contributors repeat old mistakes unless the rules travel with the repo.
+**Verify:** The instruction file contains the block once, with project-specific paths, and links to `security/final-report.md`.
+**Ref:** NIST SSDF PO.1, PO.2; OWASP SAMM Governance
+
 ---
 
 ## XC-SEC — Secrets management

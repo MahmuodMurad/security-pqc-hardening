@@ -22,7 +22,8 @@ All detailed rules live in `references/`. This file defines the **workflow**, th
    - `[ADDED]` — a missing control was added
    - `[NEEDS-USER-DECISION]` — a business, legal, cost, or risk decision is needed
    - `[NOT-POSSIBLE-YET (reason)]` — blocked, for example by no stable PQC support on that platform or version
-6. **No fragile PQC workarounds.** If a platform has no stable PQC support, say so clearly, mark the item `BLOCKED`, and apply **crypto-agility** (versioned envelopes, central config, algorithm IDs) so it can be switched on later. Don't ship experimental libraries (for example liboqs) in production paths.
+6. **No fragile PQC workarounds.** If a platform has no stable PQC support, say so clearly, mark the item `BLOCKED`, leave `TODO(pqc): <what> — blocked on <library/version>` at the exact line (PQC-INV-05), and apply **crypto-agility** (versioned envelopes, central config, algorithm IDs) so it can be switched on later. Don't ship experimental libraries (for example liboqs) in production paths. Don't "upgrade" what isn't a quantum problem (password hashing, HMAC-SHA-256, protocol-fixed SHA-256, non-security hashes; PQC-INV-04).
+11. **Never touch real keys or break existing data.** Don't read, print, rotate, or delete real keys, certificates, or `.env` values: report the path and write the rotation steps. Readers accept old and new formats; deploy readers before writers (PQC-AGI-05). Run the test baseline before the first crypto change (PQC-TEST-03).
 7. **Production is off-limits by default.** Only touch production systems (configs, DBs, DNS, cloud) with explicit per-change approval. Never run active DAST against production without written approval.
 8. **Evidence or it didn't happen.** Every `DONE` or `ALREADY-OK` status cites evidence: file:line, commit SHA, config value, test name, or command output.
 9. **Nothing is skipped silently.** Every relevant rule ID ends in exactly one status. `N/A` is allowed only because of the stack or scope (an intake answer), never because a rule is hard.
@@ -51,7 +52,8 @@ All detailed rules live in `references/`. This file defines the **workflow**, th
 1. Open `references/01-cross-cutting.md` plus each layer file in scope (§3).
 2. For each relevant rule, run its **Verify** step against the codebase and config (grep, read files, run safe local scanners from `references/08-verification-ci.md`).
 3. Record the result per row: `ALREADY-OK` (with evidence), or a **finding** (rule ID, severity per the rubric in `08`, location, evidence).
-4. Build the **cryptographic inventory (CBOM)** in `security/cbom.json` or `security/cbom.md` (PQC-INV-01), even when the PQC ambition is (a).
+4. Build the **cryptographic inventory (CBOM)** in `security/cbom.json` or `security/cbom.md` (PQC-INV-01), even when the PQC ambition is (a). Start with the bundled scanner, then confirm each finding and add what grep can't see (`references/07-pqc.md` §7b):
+   `python3 <skill-dir>/scripts/pqc_scan.py <project-root> --format markdown` (read-only, Python 3.9+ standard library, redacts secrets, maps each finding to rule IDs; `--format json` for processing).
 5. **Audit-only runs:** findings become `NEEDS-USER-DECISION` (the fix awaits approval). Skip Phase 5 and go to Phase 6 (verification of the current state), Phase 7, and Phase 8.
 
 ### Phase 4 — Plan
@@ -69,7 +71,7 @@ For each step:
 The definition of done for each step is in `references/08-verification-ci.md` (VER-DOD-01).
 
 ### Phase 6 — Verify
-1. Run the tool set from `references/08-verification-ci.md` that fits the stack (SAST, SCA, secrets, DAST on staging only, MobSF, Trivy/Checkov, testssl.sh, ssh-audit, PQ negotiation checks).
+1. Run the tool set from `references/08-verification-ci.md` that fits the stack (SAST, SCA, secrets, DAST on staging only, MobSF, Trivy/Checkov, testssl.sh, ssh-audit, PQ negotiation checks). For each TLS endpoint, prove hybrid PQ **and** classical fallback with `bash <skill-dir>/scripts/check_pq_tls.sh host[:port]` (needs OpenSSL ≥ 3.5; exit 0 = pass; `--cnsa` for CNSA scope).
 2. If CI exists or was requested, add or adapt `examples/github-actions-security.yml` (or translate it to the CI tool from the intake), with actions pinned by SHA.
 3. Record the tool runs (versions, commands, results) for Appendix A of the report.
 
@@ -80,7 +82,7 @@ The definition of done for each step is in `references/08-verification-ci.md` (V
 4. Compute the counts: total relevant, DONE, ALREADY-OK, N/A, NEEDS-USER-DECISION, BLOCKED. They must add up.
 
 ### Phase 8 — Report
-Copy `templates/final-report.md` → `security/final-report.md` and fill in every section: summary, coverage numbers, findings by severity, changes, decisions needed, blocked items, **PQC status per layer**, **CBOM summary**, compliance mapping, **deployment order and rollback**, **manual actions for the owner** (console-only settings, provider MFA, credential rotation), **residual risks and accepted risks**, **not verified** (what you couldn't check, and why), **checked and fine**, next steps, tool runs, and the PQC sources checked with dates. Then give the user a short chat summary with the coverage numbers and the top 3 next steps.
+Copy `templates/final-report.md` → `security/final-report.md` and fill in every section: summary, coverage numbers, findings by severity, changes, decisions needed, blocked items, **PQC status per layer**, **CBOM summary**, compliance mapping, **deployment order and rollback**, **manual actions for the owner** (console-only settings, provider MFA, credential rotation), **residual risks and accepted risks**, **not verified** (what you couldn't check, and why), **checked and fine**, next steps, tool runs, and the PQC sources checked with dates. Then add the relevant parts of `templates/project-rules-block.md` to the project's `CLAUDE.md` / `AGENTS.md` (XC-SDLC-08, PQC-MON-03), and give the user a short chat summary with the coverage numbers and the top 3 next steps. Claim only what was verified ("key exchange is hybrid PQ on X and Y"), never "quantum-proof".
 
 ---
 
@@ -101,14 +103,17 @@ Copy `templates/final-report.md` → `security/final-report.md` and fill in ever
 | `templates/coverage-matrix.md` | Phase 2 | same IDs as the master checklist |
 | `templates/final-report.md` | Phase 8 | same IDs |
 | `examples/github-actions-security.yml` | Phase 6 when CI is GitHub Actions (translate it for other CI tools) | `VER-*` |
+| `templates/project-rules-block.md` | Phase 8 | XC-SDLC-08, PQC-MON-03 |
+| `scripts/pqc_scan.py` | Phase 3 (crypto inventory) and CI (VER-CRYPTO-01) | `PQC-INV-*` |
+| `scripts/check_pq_tls.sh` | Phase 6 (PQ TLS evidence) | PQC-TLS-05, VER-TLS-01 |
 
 **Relevance shortcuts** (rules that are N/A unless the intake says otherwise):
 - `MOB-FLT-*` only for Flutter; `MOB-RN-*` only for React Native (`MOB-RN-06` only with Expo prebuild/CNG); `MOB-PUSH-*` and `API-PUSH-*` only with push notifications.
 - `FE-NEXT-*` only for Next.js or SSR frameworks; `FE-BUILD-04/05` only for SPAs.
 - `API-GQL-*` only with GraphQL; `API-WS-*` only with WebSockets; `API-HOOK-*` only with webhooks; `API-IDEM-01` only with payments or other non-idempotent side effects; `API-AUTHZ-06` only for multi-tenant; `API-INJ-04` only with LDAP; `API-CFG-04` Node only; `API-CFG-05` PHP only; `API-OTP-*` only with SMS, email, or voice codes; `API-PAY-*` only with payments or in-app purchases; `API-LLM-*` only with AI/LLM features; `API-ADMIN-*` only with a staff or back-office plane; `API-FILE-06/07` only with object storage.
-- `SRV-K8S-*` only with Kubernetes; `SRV-CLOUD-08` only with serverless; `SRV-CLOUD-09` only with object storage; `SRV-DNS-*` only with a custom domain (`SRV-DNS-05` only behind a CDN/WAF); `SRV-FW-04/05` only with a cloud VPC; `SRV-FW-06`, `SRV-BAN-01`, `SRV-CTR-09` only on hosts you operate; `SRV-CDN-01` only with a CDN or caching proxy.
+- `SRV-K8S-*` only with Kubernetes (`SRV-K8S-09` only with an ingress or gateway controller); `SRV-CLOUD-08` only with serverless; `SRV-CLOUD-09` only with object storage; `SRV-DNS-*` only with a custom domain (`SRV-DNS-05` only behind a CDN/WAF); `SRV-FW-04/05` only with a cloud VPC; `SRV-FW-06`, `SRV-BAN-01`, `SRV-CTR-09` only on hosts you operate; `SRV-CDN-01` only with a CDN or caching proxy.
 - `DB-RLS-01` PostgreSQL multi-tenant; `DB-RLS-02` Supabase; `DB-FB-*` Firebase; `DB-REDIS-*` Redis; `DB-MONGO-*` MongoDB; `DB-MYSQL-*` MySQL.
-- `PQC-MOB-*`, `PQC-BE-*`: per platform and language in scope. `PQC-CNSA-01` only for ambition (d). `PQC-FIPS-01` only when FIPS is required. `PQC-APP-01` is required for ambition ≥ (c) or a data lifetime ≥ 10 years; otherwise record `NEEDS-USER-DECISION` with a recommendation.
+- `PQC-MOB-*`, `PQC-BE-*`: per platform and language in scope. `PQC-CNSA-01` only for ambition (d). `PQC-VPN-01` only with a VPN or tunnel. `PQC-SSH-02` only with SSH you operate. `PQC-FIPS-01` only when FIPS is required. `PQC-APP-01` is required for ambition ≥ (c) or a data lifetime ≥ 10 years; otherwise record `NEEDS-USER-DECISION` with a recommendation.
 
 ---
 
@@ -142,6 +147,7 @@ Copy `templates/final-report.md` → `security/final-report.md` and fill in ever
 | `security/threat-model.md` (XC-TM-01) | 3–5 (if missing) |
 | `security/pqc-roadmap.md` (PQC-INV-03) | 4–5 |
 | `security/final-report.md` | 8 |
+| Security rules block in `CLAUDE.md` / `AGENTS.md` | 8 |
 | CI workflow (e.g. `.github/workflows/security.yml`) | 6 (if requested) |
 
 ---

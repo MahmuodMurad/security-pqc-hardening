@@ -52,6 +52,14 @@
 **Verify:** CI job; 0 unresolved findings.
 **Ref:** XC-SEC-01, XC-SEC-04; CWE-798
 
+### VER-CRYPTO
+
+#### VER-CRYPTO-01 · SHOULD
+**Rule:** Run the cryptographic inventory scan in CI on every push and pull request: `python3 tools/pqc_scan.py . --fail-on high` (the skill's `scripts/pqc_scan.py`, copied into the repo; standard library only, read-only). Accepted exceptions live in `.pqcignore` with a `# reason` each and are reviewed with the risk register (XC-SUP-11).
+**Why:** It stops new quantum-vulnerable or broken crypto, and new PQ-blocking group pins, from merging unnoticed.
+**Verify:** CI log shows the scan step passing; job `pqc-scan` in `examples/github-actions-security.yml`.
+**Ref:** NIST SSDF PW.7, PW.8; NIST IR 8547
+
 ### VER-DAST
 
 #### VER-DAST-01 · SHOULD

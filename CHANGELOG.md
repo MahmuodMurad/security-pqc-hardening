@@ -7,6 +7,34 @@ All notable changes to this skill are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-08
+
+### Added
+- 16 rules (427 → 443):
+  - PQC: `PQC-INV-04` (don't migrate what isn't a quantum problem), `PQC-INV-05` (`TODO(pqc)` markers tied to BLOCKED rows), `PQC-INV-06` (scanner-first inventory; 112-bit-strength algorithms first), `PQC-AGI-05` (separate write algorithm and read allow-list, readers before writers, authenticated envelope headers), `PQC-AGI-06` (startup capability check, no silent downgrade), `PQC-HYB-04` (retire pre-standard Kyber/Dilithium and hobby implementations), `PQC-SSH-02` (hybrid `ssh-mldsa44-ed25519` keys alongside existing keys), `PQC-VPN-01` (IPsec RFC 9370 + ML-KEM, WireGuard PSK), `PQC-APP-04` (harvest-now confidentiality outside TLS: JWE, PGP, sealed boxes, asymmetric KMS encryption), `PQC-APP-05` (standard key encodings and seeds), `PQC-SIG-05` (one key one purpose, ML-DSA context strings, "verify both, sign new"), `PQC-TEST-03` (baseline, backward-compatibility, tamper and fail-closed tests), `PQC-MON-03` (lock in the baseline: agent rules block + CI scan).
+  - `XC-SDLC-08` (persist the project's security rules in `CLAUDE.md` / `AGENTS.md`), `SRV-K8S-09` (no retired ingress controllers), `VER-CRYPTO-01` (crypto scan in CI).
+- `scripts/pqc_scan.py`: read-only crypto inventory scanner (Python 3.9+, standard library only). Markdown/JSON/text output, `--fail-on` CI gate, `.pqcignore` with reasons, secret redaction, key files reported by label only, dependency checks for npm, Python, Go, Rust, Java, PHP, Ruby, and Dart, and every finding mapped to this skill's rule IDs.
+- `scripts/check_pq_tls.sh`: proves an endpoint accepts `X25519MLKEM768` **and** still serves classical clients (`--cnsa` adds `SecP384r1MLKEM1024`), with CI-friendly exit codes.
+- `scripts/build_checklist.py` in the repo (was maintainer-local), with a `--check` mode for CI and undefined-ID checks across `.md`, `.py`, `.sh`, `.yml`, and `.json` files.
+- `templates/project-rules-block.md`: security and quantum-safe rules to add to a project's `CLAUDE.md` / `AGENTS.md`.
+- `references/07-pqc.md` §7a (sizes, TLS/SSH/JOSE identifiers, names to retire) and §7b (grep hints per language and what text search can't see); standards rows for RFC 9964, RFC 9370, the EU coordinated PQC roadmap, and the Dec 2026 NSA advisory (press-sourced, flagged to confirm on nsa.gov).
+- Final report: "Not claimed" statement, "Still classical, and why", "Outside the repo", and key-rotation / data-migration step templates. Intake: VPN and ingress-controller questions. CI example: `pqc-scan` job.
+- Claude Code plugin and marketplace manifests (`.claude-plugin/`), validated with `claude plugin validate`.
+- Tests (`tests/`) and a CI workflow for this repository: scanner regression tests, repository integrity checks, checklist sync, the skill's own crypto scan, and ShellCheck, on Linux, macOS, and Windows.
+
+### Changed
+- Clarified existing rules (IDs unchanged): `PQC-INV-03` (rank by strength and exposure), `PQC-APP-03` (idempotent, resumable, dry-run re-encryption job run by the owner), `PQC-TLS-03` (per-language list of overrides to remove), `PQC-TLS-05` (check classical fallback too; `check_pq_tls.sh`), `PQC-SSH-01` (prefer deleting a pinned `KexAlgorithms`), `PQC-SIG-02` (RFC 9964; HS256 already quantum-resistant; external IdPs), `PQC-BE-02` (Python 3.15 `set_groups`), `PQC-BE-03` (`go.mod` `go` line controls TLS defaults), `PQC-BE-05` (ASP.NET Core Data Protection key ring protected by RSA), `PQC-BE-06` (rustls needs the aws-lc-rs provider; `ring` has no ML-KEM).
+- `SKILL.md`: operating rule 11 (never touch real keys or break existing data), scanner in Phase 3, `check_pq_tls.sh` in Phase 6, rules block in Phase 8, routing for the new files, and relevance shortcuts for the new rules.
+- README: plugin install, scripts, CI badge, repository layout, updated PQC table, acknowledgements. CONTRIBUTING: generator-based self-audit, scanner tests, and the deprecation policy (never delete or renumber).
+
+### Fixed
+- `PQC-BE-02` and README: pyca/cryptography supports ML-KEM and ML-DSA with OpenSSL ≥ 3.5 from **48.0.0** (not 49.0.0), and the official wheels expose them (changelog checked 2026-12-08).
+- `PQC-SIG-02`: ML-DSA for JOSE/COSE is RFC 9964, no longer only `draft-ietf-cose-dilithium`.
+- CONTRIBUTING no longer tells contributors to remove rows from the master checklist.
+
+### Deprecated
+- Nothing.
+
 ## [1.1.0] — 2026-12-07
 
 ### Added

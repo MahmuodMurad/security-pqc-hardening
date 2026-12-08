@@ -405,6 +405,12 @@
 **Verify:** Latest report attached; findings triaged.
 **Ref:** CIS Kubernetes Benchmark §4
 
+#### SRV-K8S-09 · MUST · Kubernetes
+**Rule:** Run only maintained ingress and gateway controllers. The community `ingress-nginx` controller was retired by the Kubernetes project (best-effort maintenance ended in March 2026; no further releases or security fixes). Migrate to a maintained Gateway API implementation or a maintained ingress controller, and re-apply TLS, PQ group, header, and rate-limit settings there.
+**Why:** An unmaintained edge component receives no security fixes, and it sits on the internet-facing path.
+**Verify:** `kubectl get pods -A -o jsonpath='{..image}' | tr ' ' '\n' | grep -i ingress-nginx` returns nothing (or a documented migration date); the replacement's version is supported.
+**Ref:** https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/ ; https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/ (checked 2026-12-08); CIS Kubernetes Benchmark
+
 ---
 
 ## SRV-CLOUD — Cloud accounts and IAM

@@ -26,23 +26,15 @@ Thanks for helping keep this skill accurate. Agents follow these files literally
 
 ## Workflow for adding or changing a rule
 
-1. Edit the right layer file.
-2. Update `references/00-master-checklist.md` (add, change, or remove the row) and the generated rows section of `templates/coverage-matrix.md`.
-3. If the rule changes when an agent should open a file, or adds a new scope tag, update the "When to open each reference file" table and the relevance shortcuts in `SKILL.md`.
-4. Run the **self-audit** (both directions):
-   - every `#### ID` in the layer files is in the master checklist and the coverage matrix,
-   - every ID in the master checklist and the coverage matrix exists in a layer file,
-   - no duplicate IDs; every rule has **Rule / Why / Verify / Ref**,
-   - every ID referenced anywhere (`SKILL.md`, templates, README) exists.
-
-   Quick check (bash):
+1. Edit the right layer file. Never delete a rule or reuse or renumber an ID: to replace a rule, keep it and start its **Rule:** with `DEPRECATED → see <new ID>`.
+2. Regenerate the master checklist and the coverage-matrix rows, and run the self-audit:
    ```bash
-   ids_layers=$(grep -hoE '^#### [A-Z]+(-[A-Z0-9]+)+-[0-9]{2}' references/0[1-8]-*.md | awk '{print $2}' | sort)
-   ids_master=$(grep -oE '^\| [A-Z]+(-[A-Z0-9]+)+-[0-9]{2} \|' references/00-master-checklist.md | awk '{print $2}' | sort)
-   ids_matrix=$(grep -oE '^\| [A-Z]+(-[A-Z0-9]+)+-[0-9]{2} \|' templates/coverage-matrix.md | awk '{print $2}' | sort)
-   diff <(echo "$ids_layers") <(echo "$ids_master") && diff <(echo "$ids_layers") <(echo "$ids_matrix") \
-     && [ -z "$(echo "$ids_layers" | uniq -d)" ] && echo "self-audit OK"
+   python scripts/build_checklist.py           # regenerates references/00-master-checklist.md + coverage-matrix rows, then audits
+   python scripts/build_checklist.py --check   # audit only (what CI runs): fails if the generated files are stale
    ```
+   The audit checks rule heading format, **Rule / Why / Verify / Ref** on every rule, ID prefix per file, no duplicate IDs, no reference to an undefined ID in any `.md`, `.py`, `.sh`, `.yml`, or `.json` file, and master checklist == layer files == coverage matrix in both directions.
+3. If the rule changes when an agent should open a file, or adds a new scope tag, update the "When to open each reference file" table and the relevance shortcuts in `SKILL.md`.
+4. If the rule is something `scripts/pqc_scan.py` can detect, add or update a scanner rule (with its `skill_rules` IDs) and a test in `tests/test_pqc_scan.py`. Run `python -m unittest discover -s tests -v`.
 5. Add an entry to `CHANGELOG.md` under **Unreleased**.
 6. Keep `SKILL.md` under about 500 lines. Put details in `references/`.
 
@@ -50,13 +42,13 @@ Thanks for helping keep this skill accurate. Agents follow these files literally
 
 PQC support moves fast. When you re-check:
 - update the "Last verified" line and the status tables in `references/07-pqc.md` and the PQC table in `README.md`,
-- update the badge date in `README.md`,
+- update the badge date in `README.md`, and the version facts the scanner prints (`DEPENDENCIES` notes in `scripts/pqc_scan.py`),
 - note in `CHANGELOG.md` what changed (for example "Go 1.27: crypto/mldsa GA").
 
 ## Pull request checklist
 
 - [ ] Rule format followed; IDs unique and not renumbered
-- [ ] Master checklist and coverage matrix updated (self-audit passes)
+- [ ] `python scripts/build_checklist.py --check` and `python -m unittest discover -s tests -v` pass
 - [ ] Every PQC claim has an official source, a date, and a minimum version (or is marked UNVERIFIED)
 - [ ] No deprecated or insecure advice; snippets don't disable security controls
 - [ ] CHANGELOG updated

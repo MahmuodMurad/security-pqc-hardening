@@ -81,6 +81,7 @@
 - i) Other (Vercel, Netlify, Fly.io, Render, Heroku): ___
 - Also: **reverse proxy?** Nginx / Caddy / Traefik / HAProxy / Apache / cloud LB only
 - Also: **custom domain?** yes / no (registrar and DNS provider: ___) · **does the domain send email?** yes / no · **CDN or WAF in front of the origin?** yes / no · **object storage (S3-compatible)?** yes / no · **do you have shell access to the hosts?** yes / no (managed platform only)
+- Also: **VPN or tunnels?** none / IPsec (IKEv2) / WireGuard / commercial or cloud VPN gateway · **ingress / gateway controller on Kubernetes?** ___
 - Also: **which provider accounts exist** (code host, CI, cloud/PaaS, registrar/DNS, CDN, email, storage, payments, app stores), and is MFA on for each? (XC-ACCT-01)
 
 ---

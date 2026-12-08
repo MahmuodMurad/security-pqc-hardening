@@ -45,6 +45,21 @@ jobs:
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 \
             detect --source /repo --redact --verbose --exit-code 1
 
+  # ---------------------------------------------------------------- crypto inventory (VER-CRYPTO-01, PQC-MON-03)
+  pqc-scan:
+    name: Crypto inventory scan (pqc_scan.py)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4            # pin to SHA
+        with:
+          persist-credentials: false
+      - name: Scan for quantum-vulnerable / broken crypto and PQ-blocking config
+        # Copy scripts/pqc_scan.py from the skill into tools/ (stdlib only, read-only).
+        # Accepted exceptions: .pqcignore at the repo root, one `path`, `glob` or `path:line` per line, each with `# reason`.
+        run: |
+          python3 tools/pqc_scan.py . --format markdown --fail-on high | tee pqc-scan.md
+          echo "## Crypto inventory" >> "$GITHUB_STEP_SUMMARY"; cat pqc-scan.md >> "$GITHUB_STEP_SUMMARY"
+
   # ---------------------------------------------------------------- SAST (VER-SAST-01/02)
   semgrep:
     name: SAST (Semgrep)

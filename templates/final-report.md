@@ -78,8 +78,41 @@ Severity rubric: `references/08-verification-ci.md`.
 | Service-to-service | | | | | |
 | Databases | | | | | |
 | SSH / admin access | | | | | |
+| VPN / tunnels | | | | | |
 | KMS / HSM | | | | | |
 | CI/CD signing | | | | | |
+
+**Not claimed:** say plainly what is still classical (for example "public TLS certificates and JWT signatures remain classical"). Write "key exchange is hybrid post-quantum on X and Y", never "the app is quantum-proof".
+
+### Still classical, and why (PQC-INV-05)
+
+Every `TODO(pqc)` marker in the code appears here, and nowhere else is a blocked item hidden.
+
+| What | Where (`file:line`) | Why | Unblocked by (library / version / provider) | Recheck date |
+|---|---|---|---|---|
+
+### Outside the repo
+
+| System (CDN, LB, managed DB, KMS, IdP, VPN gateway, partner API) | Current | Needed | Owner | How to check |
+|---|---|---|---|---|
+
+### Key rotation and data migration steps (PQC-SIG-05, PQC-APP-03)
+
+One block per real key or data set. Steps only; nothing here was executed by the agent.
+
+```
+### Rotate <key name> (<purpose>) from <old alg> to <new alg>
+Owner: <team>   Lives in: <KMS ARN / Vault path / secret name — never the value>
+1. Create the new key in <KMS/HSM> with spec <ML_DSA_65 / ...>; record its key ID.
+2. Publish the new public key to verifiers (<JWKS / trust bundle / config>) next to the old one. Deploy.
+3. Confirm every verifier accepts it (<test command or metric>).
+4. Switch the signer/encryptor to the new key ID via <config key>. Deploy.
+5. Wait <longest lifetime of artifacts made with the old key> (+ backup retention for encryption keys).
+6. Remove the old public key from verifiers; disable (don't delete) the old private key.
+7. After <retention period>, delete per policy.
+Rollback: set <config key> back to the old key ID (the old key stays enabled until step 6).
+Data migration: <job name> — dry-run command, run command, progress metric, when old keys can be disabled.
+```
 
 **HNDL exposure remaining:** list the data flows whose confidentiality lifetime exceeds the migration horizon and that are still classical-only, with their recheck dates.
 

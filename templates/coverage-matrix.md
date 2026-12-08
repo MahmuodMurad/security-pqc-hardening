@@ -72,6 +72,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | XC-SDLC-05 | MUST |  |  |  |  |  |
 | XC-SDLC-06 | MUST |  |  |  |  |  |
 | XC-SDLC-07 | SHOULD |  |  |  |  |  |
+| XC-SDLC-08 | SHOULD |  |  |  |  |  |
 | XC-SEC-01 | MUST |  |  |  |  |  |
 | XC-SEC-02 | MUST |  |  |  |  |  |
 | XC-SEC-03 | MUST |  |  |  |  |  |
@@ -391,6 +392,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | SRV-K8S-06 | SHOULD | Kubernetes |  |  |  |  |
 | SRV-K8S-07 | MUST | Kubernetes |  |  |  |  |
 | SRV-K8S-08 | SHOULD | Kubernetes |  |  |  |  |
+| SRV-K8S-09 | MUST | Kubernetes |  |  |  |  |
 | SRV-CLOUD-01 | MUST |  |  |  |  |  |
 | SRV-CLOUD-02 | MUST |  |  |  |  |  |
 | SRV-CLOUD-03 | MUST |  |  |  |  |  |
@@ -457,13 +459,19 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | PQC-INV-01 | MUST |  |  |  |  |  |
 | PQC-INV-02 | MUST |  |  |  |  |  |
 | PQC-INV-03 | MUST |  |  |  |  |  |
+| PQC-INV-04 | MUST |  |  |  |  |  |
+| PQC-INV-05 | MUST |  |  |  |  |  |
+| PQC-INV-06 | SHOULD |  |  |  |  |  |
 | PQC-AGI-01 | MUST |  |  |  |  |  |
 | PQC-AGI-02 | MUST |  |  |  |  |  |
 | PQC-AGI-03 | MUST |  |  |  |  |  |
 | PQC-AGI-04 | MUST |  |  |  |  |  |
+| PQC-AGI-05 | MUST |  |  |  |  |  |
+| PQC-AGI-06 | MUST |  |  |  |  |  |
 | PQC-HYB-01 | MUST |  |  |  |  |  |
 | PQC-HYB-02 | MUST |  |  |  |  |  |
 | PQC-HYB-03 | SHOULD |  |  |  |  |  |
+| PQC-HYB-04 | MUST |  |  |  |  |  |
 | PQC-SYM-01 | MUST |  |  |  |  |  |
 | PQC-TLS-01 | MUST |  |  |  |  |  |
 | PQC-TLS-02 | MUST |  |  |  |  |  |
@@ -471,6 +479,8 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | PQC-TLS-04 | MUST |  |  |  |  |  |
 | PQC-TLS-05 | MUST |  |  |  |  |  |
 | PQC-SSH-01 | MUST |  |  |  |  |  |
+| PQC-SSH-02 | SHOULD |  |  |  |  |  |
+| PQC-VPN-01 | MUST | VPN |  |  |  |  |
 | PQC-SRV-01 | MUST |  |  |  |  |  |
 | PQC-SRV-02 | MUST |  |  |  |  |  |
 | PQC-SRV-03 | MUST |  |  |  |  |  |
@@ -478,10 +488,13 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | PQC-APP-01 | MUST | (ambition ≥ c, or data lifetime ≥ 10 y) |  |  |  |  |
 | PQC-APP-02 | SHOULD |  |  |  |  |  |
 | PQC-APP-03 | MUST |  |  |  |  |  |
+| PQC-APP-04 | MUST |  |  |  |  |  |
+| PQC-APP-05 | SHOULD |  |  |  |  |  |
 | PQC-SIG-01 | MUST | (if you sign code or firmware) |  |  |  |  |
 | PQC-SIG-02 | MUST |  |  |  |  |  |
 | PQC-SIG-03 | SHOULD |  |  |  |  |  |
 | PQC-SIG-04 | MAY |  |  |  |  |  |
+| PQC-SIG-05 | MUST |  |  |  |  |  |
 | PQC-PKI-01 | MUST |  |  |  |  |  |
 | PQC-PKI-02 | SHOULD |  |  |  |  |  |
 | PQC-MOB-01 | MUST | iOS |  |  |  |  |
@@ -498,8 +511,10 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | PQC-KMS-01 | MUST |  |  |  |  |  |
 | PQC-TEST-01 | MUST |  |  |  |  |  |
 | PQC-TEST-02 | SHOULD |  |  |  |  |  |
+| PQC-TEST-03 | MUST |  |  |  |  |  |
 | PQC-MON-01 | SHOULD |  |  |  |  |  |
 | PQC-MON-02 | MUST |  |  |  |  |  |
+| PQC-MON-03 | SHOULD |  |  |  |  |  |
 | PQC-CNSA-01 | MUST | (ambition = d) |  |  |  |  |
 | PQC-FIPS-01 | MUST | (FIPS required) |  |  |  |  |
 
@@ -511,6 +526,7 @@ Check: DONE + ALREADY-OK + N/A + NEEDS-USER-DECISION + BLOCKED = Total relevant 
 | VER-SAST-02 | SHOULD |  |  |  |  |  |
 | VER-SCA-01 | MUST |  |  |  |  |  |
 | VER-SECRET-01 | MUST |  |  |  |  |  |
+| VER-CRYPTO-01 | SHOULD |  |  |  |  |  |
 | VER-DAST-01 | SHOULD |  |  |  |  |  |
 | VER-MOB-01 | MUST | mobile |  |  |  |  |
 | VER-CTR-01 | MUST | containers |  |  |  |  |
